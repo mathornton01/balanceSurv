@@ -1,0 +1,289 @@
+---
+title: "Tutorial: Analyzing Balance-Survival Relationships"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Tutorial: Analyzing Balance-Survival Relationships}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## What This Package Does
+
+**balanceSurv** tests whether the *evenness* (balance) of a trait across
+groups predicts group-level survival outcomes.  For example:
+
+- Do hospitals with balanced treatment protocols have fewer infections?
+- Do clinical trial sites with even drug/placebo splits have better outcomes?
+- Do military units with diverse skill sets retain more personnel?
+- Do schools with balanced academic tracks have lower dropout rates?
+
+This tutorial walks through **six complete examples** using the
+datasets built into the package.
+
+```{r load}
+library(balanceSurv)
+```
+
+---
+
+## Example 1: Hospital Infections (Full Walkthrough)
+
+This dataset has 500 patients across 8 hospitals.  Each hospital uses
+antibiotic protocol A or B at different rates, creating natural
+imbalance.
+
+```{r hosp-look}
+data(hospital_infections)
+str(hospital_infections)
+
+# How balanced is each hospital?
+table(hospital_infections$hospital, hospital_infections$protocol)
+```
+
+### Step 1: Prepare the data
+
+`bs_prepare()` converts individual-level data into the summary format
+the analysis functions expect.
+
+```{r hosp-prepare}
+hosp_prep <- bs_prepare(
+  data      = hospital_infections,
+  id_col    = "patient_id",
+  group_col = "hospital",
+  time_col  = "follow_up_months",
+  event_col = "infection"
+)
+
+head(hosp_prep)
+cat("Summary rows:", nrow(hosp_prep), "\n")
+```
+
+### Step 2: Run an individual analysis
+
+```{r hosp-chi}
+res <- analyze_chi_squared(hosp_prep)
+```
+
+The result is a structured object.  Access the table directly:
+
+```{r hosp-table}
+knitr::kable(res$table, digits = 6,
+             caption = "Chi-Squared Analysis: Hospital Infections")
+```
+
+### Step 3: Plot the results
+
+```{r hosp-plot, fig.cap = "Imbalance vs infection-free survival"}
+plot(res)
+```
+
+### Step 4: Run all five approaches
+
+```{r hosp-all}
+all_hosp <- summarize_all_approaches(hosp_prep, verbose = FALSE)
+knitr::kable(all_hosp$table, digits = 6,
+             caption = "All Approaches: Hospital Infections")
+```
+
+```{r hosp-sig, fig.cap = "Significance across approaches"}
+plot(all_hosp)
+```
+
+---
+
+## Example 2: Clinical Trial (Multi-Site)
+
+800 patients across 15 sites, randomised to Drug vs Placebo but not
+stratified by site.
+
+```{r trial-prep}
+data(clinical_trial)
+cat("Patients:", nrow(clinical_trial),
+    "| Sites:", length(unique(clinical_trial$site)), "\n")
+
+trial_prep <- bs_prepare(
+  data      = clinical_trial,
+  id_col    = "subject_id",
+  group_col = "site",
+  time_col  = "time_months",
+  event_col = "event"
+)
+
+all_trial <- summarize_all_approaches(trial_prep, verbose = FALSE)
+knitr::kable(all_trial$table, digits = 6,
+             caption = "All Approaches: Clinical Trial")
+```
+
+```{r trial-plot, fig.cap = "Clinical trial significance"}
+plot(all_trial)
+```
+
+---
+
+## Example 3: Military Unit Readiness
+
+2000 personnel across 20 units with varying MOS (skill) balance.
+Units with more diverse skill sets should retain personnel longer.
+
+```{r mil-prep}
+data(military_units)
+
+mil_prep <- bs_prepare(
+  data      = military_units,
+  id_col    = "person_id",
+  group_col = "unit",
+  time_col  = "weeks_active",
+  event_col = "went_non_available",
+  n_groups  = 20
+)
+
+all_mil <- summarize_all_approaches(mil_prep, verbose = FALSE)
+knitr::kable(all_mil$table, digits = 6,
+             caption = "All Approaches: Military Units")
+```
+
+---
+
+## Example 4: School Retention
+
+1500 students across 12 schools with different academic track balances.
+
+```{r school-prep}
+data(school_retention)
+
+school_prep <- bs_prepare(
+  data      = school_retention,
+  id_col    = "student_id",
+  group_col = "school",
+  time_col  = "semesters",
+  event_col = "dropped_out",
+  n_groups  = 12
+)
+
+all_school <- summarize_all_approaches(school_prep, verbose = FALSE)
+knitr::kable(all_school$table, digits = 6,
+             caption = "All Approaches: School Retention")
+```
+
+---
+
+## Example 5: Simulation with No Effect (Negative Control)
+
+When `effect_size = 0`, balance does NOT affect survival.  All
+analyses should return non-significant results.
+
+```{r null}
+data(sim_null)
+cat("Rows:", nrow(sim_null),
+    "| Simulations:", length(unique(sim_null$sim)), "\n")
+
+all_null <- summarize_all_approaches(sim_null, verbose = FALSE)
+knitr::kable(all_null$table, digits = 6,
+             caption = "Null Simulation (effect_size = 0)")
+```
+
+As expected: no significant results.  This confirms the methods
+have appropriate Type I error control.
+
+---
+
+## Example 6: Simulation with Moderate Effect
+
+When `effect_size = 0.15`, higher balance increases daily survival.
+The analyses should detect this.
+
+```{r effect}
+data(sim_effect)
+
+all_effect <- summarize_all_approaches(sim_effect, verbose = FALSE)
+knitr::kable(all_effect$table, digits = 6,
+             caption = "Effect Simulation (effect_size = 0.15)")
+```
+
+```{r effect-plot, fig.cap = "Significance with a real effect"}
+plot(all_effect)
+```
+
+Compare the tables side-by-side: the null simulation has all
+non-significant p-values, while the effect simulation shows
+significant results from most approaches.
+
+---
+
+## Working with External Datasets
+
+### The CGD dataset (survival package)
+
+If you have the **survival** package installed, you can analyze
+the classic Chronic Granulomatous Disease dataset:
+
+```{r cgd, eval = requireNamespace("survival", quietly = TRUE)}
+data(cgd, package = "survival")
+
+cgd_prep <- bs_prepare(
+  data        = cgd,
+  id_col      = "id",
+  group_col   = "center",
+  time_col    = "tstop",
+  event_col   = "status",
+  time_breaks = seq(0, 440, by = 30)
+)
+
+res_cgd <- analyze_binomial(cgd_prep)
+knitr::kable(res_cgd$table, digits = 6,
+             caption = "Binomial Analysis: CGD Dataset")
+```
+
+### Using column mapping for pre-aggregated data
+
+If your data is already in summary format (one row per
+group-timepoint) with non-standard column names, use `bs_colmap()`:
+
+```{r colmap-demo}
+# Rename columns of sim_effect to simulate a different source
+my_data <- sim_effect
+names(my_data)[names(my_data) == "timepoint"] <- "week"
+names(my_data)[names(my_data) == "sim"] <- "cohort"
+names(my_data)[names(my_data) == "chi_sq_stat"] <- "imbalance_score"
+
+# Tell balanceSurv where to find the columns
+cm <- bs_colmap(
+  time     = "week",
+  group_id = "cohort",
+  chi_sq   = "imbalance_score"
+)
+
+res_mapped <- analyze_chi_squared(my_data, col_map = cm, verbose = FALSE)
+knitr::kable(res_mapped$table, digits = 6,
+             caption = "Analysis with custom column mapping")
+```
+
+---
+
+## Summary
+
+| Dataset | Domain | Groups | N | Effect? |
+|---------|--------|--------|---|---------|
+| `hospital_infections` | Healthcare | 8 hospitals | 500 | Moderate |
+| `clinical_trial` | Pharma | 15 sites | 800 | Moderate |
+| `military_units` | Defense | 20 units | 2000 | Moderate |
+| `school_retention` | Education | 12 schools | 1500 | Moderate |
+| `sim_null` | Simulation | 5 groups | 2000 x 20 | None |
+| `sim_effect` | Simulation | 5 groups | 2000 x 20 | Moderate |
+
+### Key workflow:
+
+1. **`bs_prepare()`** -- convert your data
+2. **`analyze_*()`** -- run one or more approaches
+3. **`$table`** -- extract the results table
+4. **`plot()`** -- visualize the results
+5. **`summarize_all_approaches()`** -- compare all five methods

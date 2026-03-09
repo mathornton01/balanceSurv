@@ -35,3 +35,4 @@ VignetteBuilder: knitr
 Config/testthat/edition: 3
 URL: https://github.com/mathornton01/balanceSurv
 BugReports: https://github.com/mathornton01/balanceSurv/issues
+LazyData: true
