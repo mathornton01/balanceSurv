@@ -4,35 +4,38 @@
 \alias{analyze_beta_regression}
 \title{Beta Regression Analysis}
 \usage{
-analyze_beta_regression(sim_data, verbose = TRUE)
+analyze_beta_regression(data, col_map = NULL, verbose = TRUE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
+
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object, or NULL for defaults.}
 
 \item{verbose}{Logical, print results?  Default TRUE.}
 }
 \value{
-Invisibly, a list with:
+A \code{bs_result} object with:
 \describe{
-\item{model}{A fitted \code{betareg} object.}
-\item{summary}{Summary of the model.}
+\item{table}{Data frame of key statistics.}
+\item{model}{The fitted \code{betareg} object.}
+\item{plot_data}{Data frame for plotting.}
 }
 }
 \description{
 Models daily survival probability as a function of the
-balance metric using beta regression, which properly
-handles bounded proportion responses.
+balance metric using beta regression.
 }
 \note{
-Requires the \pkg{betareg} package.  Install it with
-\code{install.packages("betareg")} if not available.
+Requires the \pkg{betareg} package.
 }
 \examples{
 \dontrun{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
-                               n_timepoints = 30, effect_size = 0.1)
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 res <- analyze_beta_regression(dat)
+res$table
+plot(res)
 }
 
 }

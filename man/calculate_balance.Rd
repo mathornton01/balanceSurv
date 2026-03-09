@@ -29,9 +29,12 @@ where \eqn{O_k} is the observed count in group \eqn{k},
 and \eqn{N} is the total number of individuals.
 }
 \examples{
+\dontrun{
 df <- data.frame(id = 1:100,
                  group = sample(LETTERS[1:5], 100, replace = TRUE))
 set_n_groups(5)
 calculate_balance(df)
+}
 
 }
+\keyword{internal}

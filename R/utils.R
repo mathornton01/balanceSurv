@@ -29,10 +29,12 @@
 #' @return Invisibly returns the previous value.
 #'
 #' @examples
+#' \dontrun{
 #' set_n_groups(10)
 #' get_n_groups()
+#' }
 #'
-#' @export
+#' @keywords internal
 set_n_groups <- function(n) {
   n <- as.integer(n)
   if (length(n) != 1 || is.na(n) || n < 2L) {
@@ -51,9 +53,11 @@ set_n_groups <- function(n) {
 #' @return Integer, the current n_groups setting.
 #'
 #' @examples
+#' \dontrun{
 #' get_n_groups()
+#' }
 #'
-#' @export
+#' @keywords internal
 get_n_groups <- function() {
   .balanceSurv_env$n_groups
 }

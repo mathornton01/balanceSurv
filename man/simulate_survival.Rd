@@ -76,9 +76,12 @@ assigned to random groups.
 }
 }
 \examples{
+\dontrun{
 set_n_groups(5)
 sim <- simulate_survival(500, n_timepoints = 30, effect_size = 0.1)
 # Check how many survived to the last day
 sum(sim$survived_30)
+}
 
 }
+\keyword{internal}

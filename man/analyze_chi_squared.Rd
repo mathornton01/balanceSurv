@@ -4,18 +4,24 @@
 \alias{analyze_chi_squared}
 \title{Chi-Squared Balance-Survival Analysis}
 \usage{
-analyze_chi_squared(sim_data, verbose = TRUE)
+analyze_chi_squared(data, col_map = NULL, verbose = TRUE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
 
-\item{verbose}{Logical, print results to console?  Default TRUE.}
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object mapping your column
+names, or NULL to use defaults.}
+
+\item{verbose}{Logical, print results to console?
+Default TRUE.}
 }
 \value{
-Invisibly, a list with:
+A \code{bs_result} object with:
 \describe{
-\item{correlation}{Output of \code{\link[stats:cor.test]{stats::cor.test()}}.}
-\item{regression}{A fitted \code{\link[stats:lm]{stats::lm()}} object.}
+\item{table}{Data frame of key statistics (r, slope, R-squared, p-values).}
+\item{model}{List containing the \code{\link[stats:cor.test]{stats::cor.test()}} and \code{\link[stats:lm]{stats::lm()}} results.}
+\item{plot_data}{Data frame for plotting.  Use \code{plot()} on the result.}
 }
 }
 \description{
@@ -24,9 +30,12 @@ daily survival probability using Pearson correlation and
 linear regression.
 }
 \examples{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
-                               n_timepoints = 30)
+\dontrun{
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 res <- analyze_chi_squared(dat)
+res$table
+plot(res)
+}
 
 }

@@ -22,8 +22,11 @@ probability.  Groups are labelled with capital letters
 (A, B, C, ...).
 }
 \examples{
+\dontrun{
 set_n_groups(5)
 df <- simulate_groups(1000)
 table(df$group)
+}
 
 }
+\keyword{internal}

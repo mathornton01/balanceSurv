@@ -4,50 +4,46 @@
 \alias{analyze_mixed_effects}
 \title{Mixed-Effects Survival Analysis}
 \usage{
-analyze_mixed_effects(sim_data, verbose = TRUE)
+analyze_mixed_effects(data, col_map = NULL, verbose = TRUE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
+
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object, or NULL for defaults.}
 
 \item{verbose}{Logical, print results?  Default TRUE.}
 }
 \value{
-Invisibly, a list with:
+A \code{bs_result} object with:
 \describe{
-\item{glmm}{Fitted GLMM from lme4 (or NULL).}
-\item{coxme}{Fitted coxme model (or NULL).}
+\item{table}{Data frame of key statistics.}
+\item{model}{List with GLMM and/or coxme model objects.}
+\item{plot_data}{Data frame for plotting.}
 }
 }
 \description{
 Fits mixed-effects models that account for the hierarchical
-structure of multiple simulations (or, in real data, clusters
-like hospitals or study sites).
+structure of clustered data (e.g., patients within hospitals,
+simulations within parameter settings).
 }
 \details{
-\strong{GLMM interpretation:}
-The fixed-effect coefficient for balance (beta1) has the same
-interpretation as in a standard logistic regression: it's
-the change in log-odds of survival for a one-unit increase
-in balance, AFTER accounting for simulation-to-simulation
-variability.  The random-effect variance (sigma^2) tells you how
-much simulations differ from each other on average.
-
-\strong{Mixed-effects Cox interpretation:}
-The hazard ratio for balance tells you how the instantaneous
-risk of death changes per unit change in balance.  A hazard
-ratio < 1 means higher balance is protective (reduces risk).
+The GLMM models \code{cbind(n_survived, n_died) ~ balance + (1|cluster)}
+where the random intercept absorbs between-cluster variability.
+The odds ratio for balance tells you how survival odds change
+per unit increase in balance, after accounting for clustering.
 }
 \note{
-Requires \pkg{lme4} for the GLMM and \pkg{coxme} +
-\pkg{survival} for the Cox model.  If either is missing,
-that analysis is skipped with a message.
+Requires \pkg{lme4} for the GLMM and optionally
+\pkg{coxme} + \pkg{survival} for the Cox model.
 }
 \examples{
 \dontrun{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 10, n_individuals = 500,
-                               n_timepoints = 30, effect_size = 0.1)
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 res <- analyze_mixed_effects(dat)
+res$table
+plot(res)
 }
 
 }

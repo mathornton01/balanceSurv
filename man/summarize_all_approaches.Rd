@@ -4,39 +4,42 @@
 \alias{summarize_all_approaches}
 \title{Summarize All Analytic Approaches}
 \usage{
-summarize_all_approaches(sim_data, max_lag = 5L, verbose = FALSE)
+summarize_all_approaches(data, col_map = NULL, max_lag = 5L, verbose = FALSE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
+
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object, or NULL for defaults.}
 
 \item{max_lag}{Integer, maximum lag for time-series analysis.
 Default 5.}
 
 \item{verbose}{Logical, print individual approach results?
-Default FALSE (only the summary table is printed).}
+Default FALSE.}
 }
 \value{
-Invisibly, a named list of results from each approach:
+A \code{bs_summary} object (also a \code{bs_result}) with:
 \describe{
-\item{chi_squared}{From \code{\link[=analyze_chi_squared]{analyze_chi_squared()}}.}
-\item{beta_regression}{From \code{\link[=analyze_beta_regression]{analyze_beta_regression()}}.}
-\item{binomial}{From \code{\link[=analyze_binomial]{analyze_binomial()}}.}
-\item{timeseries}{From \code{\link[=analyze_timeseries]{analyze_timeseries()}}.}
-\item{mixed_effects}{From \code{\link[=analyze_mixed_effects]{analyze_mixed_effects()}}.}
+\item{table}{Data frame comparing all approaches
+(approach, key statistic, estimate, p-value, significant).}
+\item{results}{Named list of individual \code{bs_result} objects.}
 }
+Use \code{print()} for the comparison table and \code{plot()} for
+a significance comparison plot.
 }
 \description{
-Runs all five approaches on the same dataset and prints a
-comparative summary table.  Each approach tests whether
-group balance predicts daily survival from a different
-statistical perspective.
+Runs all five approaches on the same dataset and returns a
+comparative summary with a single table and multi-approach
+significance plot.
 }
 \examples{
 \dontrun{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 10, n_individuals = 500,
-                               n_timepoints = 30, effect_size = 0.1)
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 all_res <- summarize_all_approaches(dat)
+all_res$table
+plot(all_res)
 }
 
 }

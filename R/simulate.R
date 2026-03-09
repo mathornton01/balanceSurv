@@ -30,11 +30,13 @@
 #'   `group` (character: "A", "B", etc.).
 #'
 #' @examples
+#' \dontrun{
 #' set_n_groups(5)
 #' df <- simulate_groups(1000)
 #' table(df$group)
+#' }
 #'
-#' @export
+#' @keywords internal
 simulate_groups <- function(n_individuals, n_grp = NULL) {
   if (is.null(n_grp)) n_grp <- get_n_groups()
 
@@ -103,13 +105,15 @@ simulate_groups <- function(n_individuals, n_grp = NULL) {
 #' }
 #'
 #' @examples
+#' \dontrun{
 #' set_n_groups(5)
 #' sim <- simulate_survival(500, n_timepoints = 30, effect_size = 0.1)
 #' # Check how many survived to the last day
 #' sum(sim$survived_30)
+#' }
 #'
 #' @importFrom stats runif rpois
-#' @export
+#' @keywords internal
 simulate_survival <- function(n_individuals,
                               n_grp         = NULL,
                               n_timepoints  = 90L,
@@ -200,10 +204,12 @@ simulate_survival <- function(n_individuals,
 #' @return A data frame (see [simulate_survival()]).
 #'
 #' @examples
+#' \dontrun{
 #' set_n_groups(5)
 #' result <- run_simulation(1000, n_timepoints = 30)
+#' }
 #'
-#' @export
+#' @keywords internal
 run_simulation <- function(n_individuals,
                            n_grp         = NULL,
                            n_timepoints  = 90L,

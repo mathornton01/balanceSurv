@@ -64,9 +64,12 @@ counts of alive/dead, balance, chi-squared statistic, and
 daily and cumulative survival probabilities.
 }
 \examples{
+\dontrun{
 set_n_groups(5)
 dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
                                n_timepoints = 30, effect_size = 0.1)
 head(dat)
+}
 
 }
+\keyword{internal}

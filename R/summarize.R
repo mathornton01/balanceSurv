@@ -1,147 +1,169 @@
 # ============================================================
 # summarize.R -- Comparative Summary of All Approaches
 # ============================================================
-# Runs all five approaches and prints a side-by-side summary.
-# This is the "one function to rule them all" -- useful for
-# getting a quick overview of whether the balance-survival
-# link is detectable, and which methods are most sensitive.
+# Runs all five approaches and produces a side-by-side
+# comparison table and plot.
 # ============================================================
 
 #' Summarize All Analytic Approaches
 #'
-#' Runs all five approaches on the same dataset and prints a
-#' comparative summary table.  Each approach tests whether
-#' group balance predicts daily survival from a different
-#' statistical perspective.
+#' Runs all five approaches on the same dataset and returns a
+#' comparative summary with a single table and multi-approach
+#' significance plot.
 #'
-#' @param sim_data A data frame from [collect_simulation_data()].
+#' @param data A data frame.  Can be output from [bs_prepare()]
+#'   or any data frame with the appropriate columns.
+#' @param col_map A [bs_colmap()] object, or NULL for defaults.
 #' @param max_lag Integer, maximum lag for time-series analysis.
 #'   Default 5.
 #' @param verbose Logical, print individual approach results?
-#'   Default FALSE (only the summary table is printed).
+#'   Default FALSE.
 #'
-#' @return Invisibly, a named list of results from each approach:
+#' @return A `bs_summary` object (also a `bs_result`) with:
 #'   \describe{
-#'     \item{chi_squared}{From [analyze_chi_squared()].}
-#'     \item{beta_regression}{From [analyze_beta_regression()].}
-#'     \item{binomial}{From [analyze_binomial()].}
-#'     \item{timeseries}{From [analyze_timeseries()].}
-#'     \item{mixed_effects}{From [analyze_mixed_effects()].}
+#'     \item{table}{Data frame comparing all approaches
+#'       (approach, key statistic, estimate, p-value, significant).}
+#'     \item{results}{Named list of individual `bs_result` objects.}
 #'   }
+#'   Use `print()` for the comparison table and `plot()` for
+#'   a significance comparison plot.
 #'
 #' @examples
 #' \dontrun{
-#' set_n_groups(5)
-#' dat <- collect_simulation_data(n_sims = 10, n_individuals = 500,
-#'                                n_timepoints = 30, effect_size = 0.1)
+#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+#'                   time_col = "tstop", event_col = "status")
 #' all_res <- summarize_all_approaches(dat)
+#' all_res$table
+#' plot(all_res)
 #' }
 #'
 #' @export
-summarize_all_approaches <- function(sim_data, max_lag = 5L,
-                                     verbose = FALSE) {
-  # Run all five approaches (silently unless verbose = TRUE)
-  res_chi   <- analyze_chi_squared(sim_data, verbose = verbose)
-  res_beta  <- tryCatch(
-    analyze_beta_regression(sim_data, verbose = verbose),
-    error = function(e) {
-      message("Beta regression skipped: ", e$message)
-      NULL
-    }
-  )
-  res_binom <- analyze_binomial(sim_data, verbose = verbose)
-  res_ts    <- tryCatch(
-    analyze_timeseries(sim_data, max_lag = max_lag, verbose = verbose),
-    error = function(e) {
-      message("Time-series skipped: ", e$message)
-      NULL
-    }
-  )
-  res_mixed <- tryCatch(
-    analyze_mixed_effects(sim_data, verbose = verbose),
-    error = function(e) {
-      message("Mixed-effects skipped: ", e$message)
-      NULL
-    }
-  )
-
-  # ---- Print comparative summary ----
-  cat("\n========================================================\n")
-  cat("COMPARATIVE SUMMARY - Five Approaches\n")
-  cat("========================================================\n\n")
+summarize_all_approaches <- function(data, col_map = NULL,
+                                     max_lag = 5L, verbose = FALSE) {
+  results <- list()
 
   # 1. Chi-squared
-  cat("1. CHI-SQUARED APPROACH\n")
-  cat("   Statistic : Pearson r (chi-sq vs daily survival)\n")
-  cat("   r =", round(res_chi$correlation$estimate, 6), "\n")
-  cat("   p =", format.pval(res_chi$correlation$p.value,
-                             digits = 4), "\n\n")
+  results$chi_squared <- tryCatch(
+    analyze_chi_squared(data, col_map, verbose = verbose),
+    error = function(e) { message("Chi-squared: ", e$message); NULL }
+  )
 
   # 2. Beta regression
-  if (!is.null(res_beta)) {
-    bc <- coef(res_beta$summary)$mean
-    cat("2. BETA REGRESSION APPROACH\n")
-    cat("   Statistic : Beta regression coefficient for balance\n")
-    cat("   beta =", round(bc["balance", "Estimate"], 6), "\n")
-    cat("   p    =", format.pval(bc["balance", "Pr(>|z|)"],
-                                  digits = 4), "\n\n")
-  } else {
-    cat("2. BETA REGRESSION APPROACH\n")
-    cat("   (skipped -- betareg not available)\n\n")
-  }
+  results$beta_regression <- tryCatch(
+    analyze_beta_regression(data, col_map, verbose = verbose),
+    error = function(e) { message("Beta regression: ", e$message); NULL }
+  )
 
   # 3. Binomial
-  cat("3. BINOMIAL / BERNOULLI APPROACH\n")
-  cat("   Statistic : Log-odds coefficient (GLM) + risk difference\n")
-  cat("   beta(logit)  =", round(coef(res_binom$glm)["balance"], 6), "\n")
-  cat("   Risk diff    =", round(res_binom$risk_diff, 6), "\n")
-  cat("   Prop-test p  =",
-      format.pval(res_binom$prop_test$p.value, digits = 4), "\n\n")
+  results$binomial <- tryCatch(
+    analyze_binomial(data, col_map, verbose = verbose),
+    error = function(e) { message("Binomial: ", e$message); NULL }
+  )
 
   # 4. Time-series
-  if (!is.null(res_ts)) {
-    cat("4. TIME-SERIES APPROACH\n")
-    cat("   Cross-correlation at lag 0 :",
-        round(res_ts$mean_ccf["0"], 4), "\n")
-    if (!is.null(res_ts$granger)) {
-      cat("   Granger causality p-value :",
-          format.pval(res_ts$granger$Granger$p.value, digits = 4), "\n")
-    } else {
-      cat("   Granger test: not available (install 'vars')\n")
-    }
-    cat("\n")
-  } else {
-    cat("4. TIME-SERIES APPROACH\n")
-    cat("   (skipped)\n\n")
-  }
+  results$timeseries <- tryCatch(
+    analyze_timeseries(data, col_map, max_lag = max_lag, verbose = verbose),
+    error = function(e) { message("Time-series: ", e$message); NULL }
+  )
 
   # 5. Mixed-effects
-  if (!is.null(res_mixed) && !is.null(res_mixed$glmm)) {
-    glmm_s <- summary(res_mixed$glmm)
-    fe <- coef(glmm_s)
-    cat("5. MIXED-EFFECTS APPROACH\n")
-    cat("   GLMM balance coef :",
-        round(fe["balance", "Estimate"], 6), "\n")
-    cat("   GLMM balance p    :",
-        format.pval(fe["balance", "Pr(>|z|)"], digits = 4), "\n")
-    cat("   Odds ratio         :",
-        round(exp(fe["balance", "Estimate"]), 4), "\n\n")
-  } else {
-    cat("5. MIXED-EFFECTS APPROACH\n")
-    cat("   (skipped -- lme4 not available)\n\n")
+  results$mixed_effects <- tryCatch(
+    analyze_mixed_effects(data, col_map, verbose = verbose),
+    error = function(e) { message("Mixed-effects: ", e$message); NULL }
+  )
+
+  # Build comparison table
+  rows <- list()
+
+  # Chi-squared: extract Pearson r
+  if (!is.null(results$chi_squared)) {
+    r_row <- results$chi_squared$table[
+      results$chi_squared$table$statistic == "Pearson r", ]
+    if (nrow(r_row) > 0) {
+      rows <- c(rows, list(data.frame(
+        approach  = "Chi-Squared",
+        statistic = "Pearson r",
+        estimate  = r_row$estimate[1],
+        p_value   = r_row$p_value[1]
+      )))
+    }
   }
 
-  cat("All five approaches assess the same underlying relationship\n")
-  cat("between group balance and daily survival from complementary\n")
-  cat("statistical perspectives.  Consistency across approaches\n")
-  cat("strengthens evidence; disagreement suggests the signal may\n")
-  cat("be weak or an artefact of a specific modelling assumption.\n\n")
+  # Beta regression: balance coefficient
+  if (!is.null(results$beta_regression)) {
+    b_row <- results$beta_regression$table[
+      results$beta_regression$table$statistic == "Balance coefficient", ]
+    if (nrow(b_row) > 0) {
+      rows <- c(rows, list(data.frame(
+        approach  = "Beta Regression",
+        statistic = "Balance coef",
+        estimate  = b_row$estimate[1],
+        p_value   = b_row$p_value[1]
+      )))
+    }
+  }
 
-  invisible(list(
-    chi_squared     = res_chi,
-    beta_regression = res_beta,
-    binomial        = res_binom,
-    timeseries      = res_ts,
-    mixed_effects   = res_mixed
-  ))
+  # Binomial: risk difference
+  if (!is.null(results$binomial)) {
+    rd_row <- results$binomial$table[
+      results$binomial$table$statistic == "Risk difference (low - high)", ]
+    if (nrow(rd_row) > 0) {
+      rows <- c(rows, list(data.frame(
+        approach  = "Binomial/Bernoulli",
+        statistic = "Risk difference",
+        estimate  = rd_row$estimate[1],
+        p_value   = rd_row$p_value[1]
+      )))
+    }
+  }
+
+  # Time-series: Granger p
+  if (!is.null(results$timeseries)) {
+    g_row <- results$timeseries$table[
+      grepl("Granger", results$timeseries$table$statistic), ]
+    if (nrow(g_row) > 0) {
+      rows <- c(rows, list(data.frame(
+        approach  = "Time-Series",
+        statistic = "Granger causality",
+        estimate  = g_row$estimate[1],
+        p_value   = g_row$p_value[1]
+      )))
+    }
+  }
+
+  # Mixed-effects: GLMM balance coef
+  if (!is.null(results$mixed_effects)) {
+    m_row <- results$mixed_effects$table[
+      grepl("GLMM balance coef", results$mixed_effects$table$statistic), ]
+    if (nrow(m_row) > 0) {
+      rows <- c(rows, list(data.frame(
+        approach  = "Mixed-Effects",
+        statistic = "GLMM balance coef",
+        estimate  = m_row$estimate[1],
+        p_value   = m_row$p_value[1]
+      )))
+    }
+  }
+
+  if (length(rows) > 0) {
+    tbl <- do.call(rbind, rows)
+    tbl$significant <- ifelse(!is.na(tbl$p_value) & tbl$p_value < 0.05,
+                              "Yes", "No")
+  } else {
+    tbl <- data.frame(approach = character(0), statistic = character(0),
+                      estimate = numeric(0), p_value = numeric(0),
+                      significant = character(0))
+  }
+
+  out <- structure(
+    list(approach = "Comparative Summary",
+         table    = tbl,
+         model    = NULL,
+         plot_data = NULL,
+         results  = results),
+    class = c("bs_summary", "bs_result")
+  )
+
+  print(out)
+  invisible(out)
 }

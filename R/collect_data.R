@@ -55,12 +55,14 @@
 #'   }
 #'
 #' @examples
+#' \dontrun{
 #' set_n_groups(5)
 #' dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
 #'                                n_timepoints = 30, effect_size = 0.1)
 #' head(dat)
+#' }
 #'
-#' @export
+#' @keywords internal
 collect_simulation_data <- function(n_sims        = 30L,
                                     n_individuals  = 10000L,
                                     n_grp          = NULL,

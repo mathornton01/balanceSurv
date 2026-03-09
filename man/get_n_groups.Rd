@@ -14,6 +14,9 @@ Returns the current package-wide default for the number
 of groups.
 }
 \examples{
+\dontrun{
 get_n_groups()
+}
 
 }
+\keyword{internal}

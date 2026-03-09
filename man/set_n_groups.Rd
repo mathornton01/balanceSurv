@@ -19,7 +19,10 @@ individuals are allocated into.  This value is used by
 functions unless overridden by a function argument.
 }
 \examples{
+\dontrun{
 set_n_groups(10)
 get_n_groups()
+}
 
 }
+\keyword{internal}

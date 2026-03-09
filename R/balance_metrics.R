@@ -42,12 +42,14 @@
 #'   1 = perfectly balanced, 0 = maximally imbalanced.
 #'
 #' @examples
+#' \dontrun{
 #' df <- data.frame(id = 1:100,
 #'                  group = sample(LETTERS[1:5], 100, replace = TRUE))
 #' set_n_groups(5)
 #' calculate_balance(df)
+#' }
 #'
-#' @export
+#' @keywords internal
 calculate_balance <- function(individuals, n_grp = NULL) {
   if (is.null(n_grp)) n_grp <- get_n_groups()
 
@@ -84,13 +86,15 @@ calculate_balance <- function(individuals, n_grp = NULL) {
 #'   }
 #'
 #' @examples
+#' \dontrun{
 #' df <- data.frame(id = 1:100,
 #'                  group = sample(LETTERS[1:5], 100, replace = TRUE))
 #' set_n_groups(5)
 #' calculate_chi_squared(df)
+#' }
 #'
 #' @importFrom stats chisq.test
-#' @export
+#' @keywords internal
 calculate_chi_squared <- function(individuals, n_grp = NULL) {
   if (is.null(n_grp)) n_grp <- get_n_groups()
 

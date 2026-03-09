@@ -1,108 +1,81 @@
 # ============================================================
-# analyze_beta.R — Approach 2: Beta Regression
+# analyze_beta.R -- Approach 2: Beta Regression
 # ============================================================
-# WHAT THIS DOES:
-#   Daily survival probability is a proportion bounded in
-#   (0, 1).  Ordinary linear regression can predict values
-#   outside this range and assumes normally distributed
-#   errors — both are inappropriate for proportions.
-#
-#   Beta regression models the response as a Beta distribution,
-#   which is naturally bounded in (0, 1) and allows the
-#   variance to change with the mean (heteroscedasticity is
-#   expected with proportions).
-#
-#   The model:  logit(E[Y]) = β₀ + β₁ · balance
-#   where Y is daily survival probability.
-#
-# WHY THIS APPROACH?
-#   It's the statistically "correct" regression for proportion
-#   data.  The beta distribution can be symmetric (like survival
-#   near 0.5) or highly skewed (survival near 0 or 1).
-#
-# BOUNDARY HANDLING:
-#   Beta regression requires y ∈ (0, 1) strictly — not 0 or 1.
-#   We apply the Smithson & Verkuilen (2006) transformation:
-#     y' = (y · (n - 1) + 0.5) / n
-#   This "squeezes" boundary values slightly inward.
-#
-# REQUIRES: The {betareg} package (in Suggests).
+# Daily survival probability is a proportion in (0, 1).
+# Beta regression models it properly with a Beta distribution.
+# Requires the {betareg} package (in Suggests).
 # ============================================================
 
 #' Beta Regression Analysis
 #'
 #' Models daily survival probability as a function of the
-#' balance metric using beta regression, which properly
-#' handles bounded proportion responses.
+#' balance metric using beta regression.
 #'
-#' @param sim_data A data frame from [collect_simulation_data()].
+#' @param data A data frame.  Can be output from [bs_prepare()]
+#'   or any data frame with the appropriate columns.
+#' @param col_map A [bs_colmap()] object, or NULL for defaults.
 #' @param verbose Logical, print results?  Default TRUE.
 #'
-#' @return Invisibly, a list with:
+#' @return A `bs_result` object with:
 #'   \describe{
-#'     \item{model}{A fitted `betareg` object.}
-#'     \item{summary}{Summary of the model.}
+#'     \item{table}{Data frame of key statistics.}
+#'     \item{model}{The fitted `betareg` object.}
+#'     \item{plot_data}{Data frame for plotting.}
 #'   }
 #'
-#' @note Requires the \pkg{betareg} package.  Install it with
-#'   `install.packages("betareg")` if not available.
+#' @note Requires the \pkg{betareg} package.
 #'
 #' @examples
 #' \dontrun{
-#' set_n_groups(5)
-#' dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
-#'                                n_timepoints = 30, effect_size = 0.1)
+#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+#'                   time_col = "tstop", event_col = "status")
 #' res <- analyze_beta_regression(dat)
+#' res$table
+#' plot(res)
 #' }
 #'
 #' @importFrom stats complete.cases logLik coef
 #' @export
-analyze_beta_regression <- function(sim_data, verbose = TRUE) {
-  # Check that betareg is available
+analyze_beta_regression <- function(data, col_map = NULL, verbose = TRUE) {
   if (!requireNamespace("betareg", quietly = TRUE)) {
-    stop("Package 'betareg' is required for this analysis.\n",
-         "Install it with: install.packages('betareg')")
+    stop("Package 'betareg' is required.\n",
+         "Install it with: install.packages('betareg')",
+         call. = FALSE)
   }
 
-  df <- sim_data[complete.cases(sim_data), ]
+  df <- .standardize_data(data, col_map,
+                          required = c("balance", "daily_surv_prob"))
+  df <- df[complete.cases(df[, c("balance", "daily_surv_prob")]), ]
 
-  # --- Boundary transformation ---
-  # Beta regression requires y strictly in (0, 1).
-  # The Smithson & Verkuilen (2006) transformation handles
-  # exact 0s and 1s gracefully.
-  n_obs    <- nrow(df)
+  # Boundary transformation (Smithson & Verkuilen 2006)
+  n_obs     <- nrow(df)
   df$y_beta <- (df$daily_surv_prob * (n_obs - 1) + 0.5) / n_obs
   df$y_beta <- pmin(pmax(df$y_beta, 1e-6), 1 - 1e-6)
 
-  # --- Fit beta regression ---
   beta_fit <- betareg::betareg(y_beta ~ balance, data = df)
   beta_s   <- summary(beta_fit)
+  mc       <- coef(beta_s)$mean
 
-  if (verbose) {
-    cat("\n========================================================\n")
-    cat("APPROACH 2: Beta Regression Analysis\n")
-    cat("========================================================\n\n")
-    cat("Model: daily_survival ~ balance\n")
-    cat("(Response transformed per Smithson & Verkuilen, 2006)\n\n")
-    print(beta_s)
+  tbl <- data.frame(
+    statistic = c("Balance coefficient", "Std. error", "z-value",
+                  "Pseudo R-squared", "Log-likelihood"),
+    estimate  = c(mc["balance", "Estimate"],
+                  mc["balance", "Std. Error"],
+                  mc["balance", "z value"],
+                  beta_s$pseudo.r.squared,
+                  as.numeric(logLik(beta_fit))),
+    p_value   = c(mc["balance", "Pr(>|z|)"],
+                  NA, NA, NA, NA),
+    stringsAsFactors = FALSE
+  )
 
-    mc <- coef(beta_s)$mean
-    cat("\n--- Key Results ---\n")
-    cat("  Balance coefficient :", round(mc["balance", "Estimate"], 6), "\n")
-    cat("  Std. error          :", round(mc["balance", "Std. Error"], 6), "\n")
-    cat("  z-value             :", round(mc["balance", "z value"], 4), "\n")
-    cat("  p-value             :",
-        format.pval(mc["balance", "Pr(>|z|)"], digits = 4), "\n")
-    cat("  Pseudo R-squared    :", round(beta_s$pseudo.r.squared, 6), "\n")
-    cat("  Log-likelihood      :",
-        round(as.numeric(logLik(beta_fit)), 2), "\n\n")
+  result <- .bs_result(
+    approach  = "Beta Regression",
+    table     = tbl,
+    model     = beta_fit,
+    plot_data = df[, c("balance", "daily_surv_prob"), drop = FALSE]
+  )
 
-    direction <- ifelse(mc["balance", "Estimate"] < 0,
-                        "decreases", "increases")
-    cat("Interpretation: A unit increase in balance ", direction,
-        " the log-odds\n  of daily survival by",
-        round(abs(mc["balance", "Estimate"]), 4), ".\n\n")
-  }
-
-  invisible(list(model = beta_fit, summary = beta_s))
+  if (verbose) print(result)
+  invisible(result)
 }

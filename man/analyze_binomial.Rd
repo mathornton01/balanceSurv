@@ -4,35 +4,36 @@
 \alias{analyze_binomial}
 \title{Binomial / Bernoulli Analysis}
 \usage{
-analyze_binomial(sim_data, verbose = TRUE)
+analyze_binomial(data, col_map = NULL, verbose = TRUE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
+
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object, or NULL for defaults.}
 
 \item{verbose}{Logical, print results?  Default TRUE.}
 }
 \value{
-Invisibly, a list with:
+A \code{bs_result} object with:
 \describe{
-\item{glm}{A fitted \code{\link[stats:glm]{stats::glm()}} object.}
-\item{prop_test}{Result of \code{\link[stats:prop.test]{stats::prop.test()}}.}
-\item{p_high}{Survival probability in high-balance group.}
-\item{p_low}{Survival probability in low-balance group.}
-\item{risk_diff}{Risk difference (low - high).}
-\item{risk_ratio}{Risk ratio (low / high).}
-\item{odds_ratio}{Odds ratio (low / high).}
+\item{table}{Data frame of key statistics.}
+\item{model}{The fitted \code{\link[stats:glm]{stats::glm()}} object.}
+\item{plot_data}{Data frame for plotting.}
 }
 }
 \description{
-Fits a binomial GLM to estimate the effect of balance on
-daily survival, and computes standard effect-size measures
+Fits a binomial GLM and computes effect-size measures
 (risk difference, relative risk, odds ratio) using a
 median-split comparison.
 }
 \examples{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 5, n_individuals = 500,
-                               n_timepoints = 30, effect_size = 0.1)
+\dontrun{
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 res <- analyze_binomial(dat)
+res$table
+plot(res)
+}
 
 }

@@ -42,7 +42,10 @@ the specified parameters.  Equivalent to calling
 name and mirrors the original \code{sim.r} API.
 }
 \examples{
+\dontrun{
 set_n_groups(5)
 result <- run_simulation(1000, n_timepoints = 30)
+}
 
 }
+\keyword{internal}

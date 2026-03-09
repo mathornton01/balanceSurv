@@ -4,10 +4,13 @@
 \alias{analyze_timeseries}
 \title{Time-Series Analysis of Balance and Survival}
 \usage{
-analyze_timeseries(sim_data, max_lag = 5L, verbose = TRUE)
+analyze_timeseries(data, col_map = NULL, max_lag = 5L, verbose = TRUE)
 }
 \arguments{
-\item{sim_data}{A data frame from \code{\link[=collect_simulation_data]{collect_simulation_data()}}.}
+\item{data}{A data frame.  Can be output from \code{\link[=bs_prepare]{bs_prepare()}}
+or any data frame with the appropriate columns.}
+
+\item{col_map}{A \code{\link[=bs_colmap]{bs_colmap()}} object, or NULL for defaults.}
 
 \item{max_lag}{Integer, maximum lag for cross-correlation
 and VAR order selection.  Default 5.}
@@ -15,15 +18,11 @@ and VAR order selection.  Default 5.}
 \item{verbose}{Logical, print results?  Default TRUE.}
 }
 \value{
-Invisibly, a list with:
+A \code{bs_result} object with:
 \describe{
-\item{ccf_results}{A list of per-simulation cross-
-correlation objects.}
-\item{mean_ccf}{Numeric vector, average cross-correlation
-across simulations at each lag.}
-\item{var_model}{Fitted VAR model (or NULL if \pkg{vars}
-is unavailable).}
-\item{granger}{Granger causality test result (or NULL).}
+\item{table}{Data frame of key statistics.}
+\item{model}{List with VAR model and Granger test (if available).}
+\item{plot_data}{Cross-correlation data for bar plot.}
 }
 }
 \description{
@@ -32,35 +31,21 @@ causality testing on the temporal relationship between
 group balance and daily survival.
 }
 \details{
-Because each simulation produces a separate time series,
-results are averaged across simulations.  The cross-
-correlation is computed per-simulation using base R; the
-VAR and Granger tests use the \pkg{vars} package and are
-fitted to one representative simulation (the longest or
-first).
+\strong{Cross-correlation:} Measures correlation between balance(t)
+and survival(t + lag).  Lag 0 = contemporaneous; positive lags
+mean balance leads survival.
 
-\strong{Cross-correlation interpretation:}
-A cross-correlation at lag k measures the correlation
-between balance(t) and survival(t + k).
-\itemize{
-\item Lag 0: contemporaneous association.
-\item Lag 1: balance today predicts survival tomorrow.
-\item Negative lags: survival predicts future balance
-(the feedback direction -- deaths change balance).
-}
-
-\strong{Granger causality interpretation:}
-A significant p-value (< 0.05) means past balance values
-contain information about future survival beyond what past
-survival alone provides.  This is evidence (though not
-proof) of a causal link.
+\strong{Granger causality:} Tests whether past balance improves
+prediction of future survival beyond past survival alone.
+Requires the \pkg{vars} package.
 }
 \examples{
 \dontrun{
-set_n_groups(5)
-dat <- collect_simulation_data(n_sims = 10, n_individuals = 1000,
-                               n_timepoints = 60, effect_size = 0.15)
+dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
+                  time_col = "tstop", event_col = "status")
 res <- analyze_timeseries(dat)
+res$table
+plot(res)
 }
 
 }

@@ -23,9 +23,12 @@ Computes the chi-squared goodness-of-fit statistic testing
 whether the group counts are uniformly distributed.
 }
 \examples{
+\dontrun{
 df <- data.frame(id = 1:100,
                  group = sample(LETTERS[1:5], 100, replace = TRUE))
 set_n_groups(5)
 calculate_chi_squared(df)
+}
 
 }
+\keyword{internal}
