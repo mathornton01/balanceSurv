@@ -28,12 +28,14 @@ Fits a binomial GLM and computes effect-size measures
 median-split comparison.
 }
 \examples{
-\dontrun{
-dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-                  time_col = "tstop", event_col = "status")
-res <- analyze_binomial(dat)
+# Using the bundled simulation data
+data(sim_effect)
+res <- analyze_binomial(sim_effect, verbose = FALSE)
 res$table
-plot(res)
-}
+
+# Compare with the null simulation (no effect)
+data(sim_null)
+res_null <- analyze_binomial(sim_null, verbose = FALSE)
+res_null$table
 
 }

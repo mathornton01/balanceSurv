@@ -36,11 +36,10 @@
 #'
 #' @examples
 #' \dontrun{
-#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-#'                   time_col = "tstop", event_col = "status")
-#' res <- analyze_mixed_effects(dat)
+#' # Requires lme4 for GLMM; optionally coxme for Cox model
+#' data(sim_effect)
+#' res <- analyze_mixed_effects(sim_effect, verbose = FALSE)
 #' res$table
-#' plot(res)
 #' }
 #'
 #' @importFrom stats complete.cases coef confint.default binomial vcov pnorm

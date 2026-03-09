@@ -35,11 +35,15 @@ significance plot.
 }
 \examples{
 \dontrun{
-dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-                  time_col = "tstop", event_col = "status")
-all_res <- summarize_all_approaches(dat)
+# Run all five approaches on the simulation data
+data(sim_effect)
+all_res <- summarize_all_approaches(sim_effect, verbose = FALSE)
 all_res$table
-plot(all_res)
+
+# Run on a real dataset
+data(cgd_prepared)
+all_cgd <- summarize_all_approaches(cgd_prepared, verbose = FALSE)
+all_cgd$table
 }
 
 }

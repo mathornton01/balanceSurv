@@ -31,11 +31,10 @@ Requires the \pkg{betareg} package.
 }
 \examples{
 \dontrun{
-dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-                  time_col = "tstop", event_col = "status")
-res <- analyze_beta_regression(dat)
+# Requires the betareg package
+data(cgd_prepared)
+res <- analyze_beta_regression(cgd_prepared, verbose = FALSE)
 res$table
-plot(res)
 }
 
 }

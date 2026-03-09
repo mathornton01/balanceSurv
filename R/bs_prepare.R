@@ -42,17 +42,24 @@
 #'   `chi_sq_p`, `daily_surv_prob`.
 #'
 #' @examples
-#' \dontrun{
-#' # Using the CGD dataset from the survival package
-#' data(cgd, package = "survival")
-#' prepared <- bs_prepare(cgd,
-#'   id_col      = "id",
-#'   group_col   = "center",
-#'   time_col    = "tstop",
-#'   event_col   = "status",
-#'   time_breaks = seq(0, 440, by = 30))
-#' res <- analyze_chi_squared(prepared)
-#' }
+#' # Prepare the bundled hospital infection dataset
+#' data(hospital_infections)
+#' prepared <- bs_prepare(hospital_infections,
+#'   id_col    = "patient_id",
+#'   group_col = "hospital",
+#'   time_col  = "follow_up_months",
+#'   event_col = "infection")
+#' head(prepared)
+#'
+#' # Prepare the raw CGD clinical trial data
+#' data(cgd_raw)
+#' cgd_prep <- bs_prepare(cgd_raw,
+#'   id_col    = "patient_id",
+#'   group_col = "center",
+#'   time_col  = "time_days",
+#'   event_col = "infection",
+#'   n_groups  = 13)
+#' head(cgd_prep)
 #'
 #' @importFrom stats setNames
 #' @export

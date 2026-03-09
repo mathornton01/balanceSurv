@@ -31,13 +31,15 @@
 #'   }
 #'
 #' @examples
-#' \dontrun{
-#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-#'                   time_col = "tstop", event_col = "status")
-#' res <- analyze_chi_squared(dat)
+#' # Using the bundled simulation data (known moderate effect)
+#' data(sim_effect)
+#' res <- analyze_chi_squared(sim_effect, verbose = FALSE)
 #' res$table
-#' plot(res)
-#' }
+#'
+#' # Using the pre-prepared CGD clinical trial data
+#' data(cgd_prepared)
+#' res_cgd <- analyze_chi_squared(cgd_prepared, verbose = FALSE)
+#' res_cgd$table
 #'
 #' @importFrom stats cor.test lm pf complete.cases
 #' @export

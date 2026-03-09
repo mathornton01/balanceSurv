@@ -5,7 +5,7 @@
 \alias{cgd_prepared}
 \title{Chronic Granulomatous Disease Trial (Prepared)}
 \format{
-A data frame with one row per (cluster x time
+A data frame with one row per (centre x time
 period).  See \code{\link[=bs_prepare]{bs_prepare()}} for column descriptions.
 }
 \source{

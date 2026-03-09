@@ -26,7 +26,7 @@ groups predicts group-level survival outcomes.  For example:
 - Do military units with diverse skill sets retain more personnel?
 - Do schools with balanced academic tracks have lower dropout rates?
 
-This tutorial walks through **six complete examples** using the
+This tutorial walks through **eight complete examples** using the
 datasets built into the package.
 
 ```{r load}
@@ -221,7 +221,7 @@ significant results from most approaches.
 
 ## Real Biomedical Datasets
 
-The package includes five real datasets from published clinical
+The package includes two real datasets from published clinical
 studies.  Each comes in two forms: `*_raw` (original patient-level
 data) and `*_prepared` (ready for analysis).
 
@@ -229,7 +229,8 @@ data) and `*_prepared` (ready for analysis).
 
 The Chronic Granulomatous Disease trial (Fleming & Harrington, 1991)
 randomised 128 patients to gamma interferon or placebo across 13
-hospital centres.  Randomisation was NOT stratified by centre.
+hospital centres.  Randomisation was NOT stratified by centre,
+making this a natural test case for balance-survival analysis.
 
 ```{r cgd-real}
 data(cgd_raw)
@@ -248,27 +249,12 @@ knitr::kable(all_cgd$table, digits = 6,
              caption = "CGD Trial: All Approaches")
 ```
 
-### Example 8: NCCTG Lung Cancer (Patient Status Across Institutions)
+### Example 8: Colon Cancer Chemotherapy (Treatment Across Disease Extent)
 
-Loprinzi et al. (1994): advanced lung cancer patients from multiple
-NCCTG institutions.  Does the balance of ECOG performance status
-across institutions predict survival?
-
-```{r lung-real}
-data(lung_raw)
-cat("Patients:", nrow(lung_raw),
-    "| Institutions:", length(unique(lung_raw$institution)), "\n")
-
-data(lung_prepared)
-all_lung <- summarize_all_approaches(lung_prepared, verbose = FALSE)
-knitr::kable(all_lung$table, digits = 6,
-             caption = "Lung Cancer: All Approaches")
-```
-
-### Example 9: Colon Cancer Chemotherapy (Treatment Across Disease Extent)
-
-Moertel et al. (1990): 929 Stage B/C colon cancer patients.
-Treatment balance across extent-of-disease categories.
+Moertel et al. (1990): 929 Stage B/C colon cancer patients
+randomised to Observation, Levamisole, or Levamisole + 5-FU.
+Does the balance of treatment arms across disease extent
+categories predict survival?
 
 ```{r colon-real}
 data(colon_raw)
@@ -279,36 +265,6 @@ data(colon_prepared)
 all_colon <- summarize_all_approaches(colon_prepared, verbose = FALSE)
 knitr::kable(all_colon$table, digits = 6,
              caption = "Colon Cancer: All Approaches")
-```
-
-### Example 10: Rat Tumor Study (Treatment Across Litters)
-
-Mantel, Bohidar & Ciminera (1977): 300 rats from 100 litters.
-
-```{r rats-real}
-data(rats_raw)
-cat("Rats:", nrow(rats_raw), "| Litters:", length(unique(rats_raw$litter)), "\n")
-
-data(rats_prepared)
-res_rats <- analyze_binomial(rats_prepared, verbose = FALSE)
-knitr::kable(res_rats$table, digits = 6,
-             caption = "Rat Tumor Study: Binomial Analysis")
-```
-
-### Example 11: Mayo Clinic PBC Trial (Edema Across Age Groups)
-
-Dickson et al. (1989): 312 primary biliary cholangitis patients.
-Treatment balance across age cohorts.
-
-```{r pbc-real}
-data(pbc_raw)
-knitr::kable(table(pbc_raw$age_group, pbc_raw$edema),
-             caption = "Edema status by age group")
-
-data(pbc_prepared)
-res_pbc <- analyze_chi_squared(pbc_prepared, verbose = FALSE)
-knitr::kable(res_pbc$table, digits = 6,
-             caption = "PBC Trial: Chi-Squared Analysis")
 ```
 
 ---
@@ -357,10 +313,7 @@ knitr::kable(res_mapped$table, digits = 6,
 | Dataset | Source | Groups | N | Reference |
 |---------|--------|--------|---|-----------|
 | `cgd_raw` / `cgd_prepared` | CGD trial | 13 centres | 128 | Fleming & Harrington (1991) |
-| `lung_raw` / `lung_prepared` | NCCTG | 17 institutions | 209 | Loprinzi et al. (1994) |
 | `colon_raw` / `colon_prepared` | Colon cancer | 4 extent levels | 929 | Moertel et al. (1990) |
-| `rats_raw` / `rats_prepared` | Rat tumor | 100 litters | 300 | Mantel et al. (1977) |
-| `pbc_raw` / `pbc_prepared` | PBC trial | 4 age groups | 312 | Dickson et al. (1989) |
 
 ### Key workflow:
 

@@ -27,11 +27,10 @@
 #'
 #' @examples
 #' \dontrun{
-#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-#'                   time_col = "tstop", event_col = "status")
-#' res <- analyze_beta_regression(dat)
+#' # Requires the betareg package
+#' data(cgd_prepared)
+#' res <- analyze_beta_regression(cgd_prepared, verbose = FALSE)
 #' res$table
-#' plot(res)
 #' }
 #'
 #' @importFrom stats complete.cases logLik coef
@@ -52,7 +51,15 @@ analyze_beta_regression <- function(data, col_map = NULL, verbose = TRUE) {
   df$y_beta <- (df$daily_surv_prob * (n_obs - 1) + 0.5) / n_obs
   df$y_beta <- pmin(pmax(df$y_beta, 1e-6), 1 - 1e-6)
 
-  beta_fit <- betareg::betareg(y_beta ~ balance, data = df)
+  beta_fit <- tryCatch(
+    betareg::betareg(y_beta ~ balance, data = df),
+    error = function(e) {
+      stop("Beta regression failed to converge. ",
+           "This can happen when survival probabilities are near 0 or 1. ",
+           "Try a different analysis approach.\nOriginal error: ",
+           e$message, call. = FALSE)
+    }
+  )
   beta_s   <- summary(beta_fit)
   mc       <- coef(beta_s)$mean
 

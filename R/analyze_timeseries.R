@@ -38,11 +38,10 @@
 #'
 #' @examples
 #' \dontrun{
-#' dat <- bs_prepare(cgd, id_col = "id", group_col = "center",
-#'                   time_col = "tstop", event_col = "status")
-#' res <- analyze_timeseries(dat)
+#' # Requires the vars package for VAR/Granger; CCF uses base R
+#' data(sim_effect)
+#' res <- analyze_timeseries(sim_effect, verbose = FALSE)
 #' res$table
-#' plot(res)
 #' }
 #'
 #' @importFrom stats complete.cases sd ccf pnorm
