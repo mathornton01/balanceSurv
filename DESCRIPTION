@@ -1,0 +1,35 @@
+Package: balanceSurv
+Title: Relating Group Trait Balance to Survival Outcomes
+Version: 0.1.0
+Authors@R: c(
+    person("Micah", "Thornton", email = "micah@thorntonstatistical.com",
+           role = c("aut", "cre")),
+    person("Emily", "Arellano", role = "aut"))
+Description: Tools for investigating whether the distribution (balance) of a
+    trait across groups affects group-level survival. Provides simulation
+    functions, balance metrics, and multiple analytic approaches including
+    chi-squared, beta regression, binomial GLM, time-series (VAR, Granger
+    causality), and mixed-effects survival models. Supports both simulated
+    and real datasets with individuals entering and leaving groups over time.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends:
+    R (>= 4.1.0)
+Imports:
+    stats
+Suggests:
+    betareg,
+    coxme,
+    survival,
+    lme4,
+    vars,
+    ggplot2,
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+URL: https://github.com/mathornton01/balanceSurv
+BugReports: https://github.com/mathornton01/balanceSurv/issues

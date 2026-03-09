@@ -1,0 +1,109 @@
+---
+title: "Introduction to balanceSurv"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to balanceSurv}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## Overview
+
+**balanceSurv** investigates whether the *balance* (evenness of distribution)
+of a trait across groups affects group-level survival outcomes.  The package
+provides:
+
+- **Simulation functions** for generating group-level survival data with a
+  tuneable balance–survival link.
+- **Balance metrics**: a custom metric in [0, 1] and the chi-squared
+  goodness-of-fit statistic.
+- **Five analytic approaches**: chi-squared correlation, beta regression,
+  binomial GLM, time-series (VAR / Granger causality), and mixed-effects
+  models.
+
+## Quick Start
+
+```{r quickstart}
+library(balanceSurv)
+
+# Configure the number of groups
+set_n_groups(5)
+
+# Run a single simulation with a moderate balance effect
+set.seed(42)
+sim <- simulate_survival(
+  n_individuals = 1000,
+  n_timepoints  = 60,
+  effect_size   = 0.15,
+  base_survival = 0.99
+)
+
+# How many survived to day 60?
+cat("Survived:", sum(sim$survived_60, na.rm = TRUE),
+    "out of", sum(sim$entry_time == 1), "\n")
+```
+
+## Collecting Multi-Simulation Data
+
+A single simulation is noisy.  `collect_simulation_data()` runs many
+independent simulations and returns a tidy data frame:
+
+```{r collect, eval = FALSE}
+dat <- collect_simulation_data(
+  n_sims        = 30,
+  n_individuals = 5000,
+  n_timepoints  = 60,
+  effect_size   = 0.15
+)
+head(dat)
+```
+
+## Running All Analyses
+
+```{r analyze, eval = FALSE}
+# Run all five approaches at once
+results <- summarize_all_approaches(dat)
+```
+
+Each approach tests the same hypothesis — *does group balance predict
+daily survival?* — from a different statistical perspective:
+
+| # | Approach | Key Statistic | Best For |
+|---|----------|---------------|----------|
+| 1 | Chi-squared | Pearson *r* | Quick screening |
+| 2 | Beta regression | β coefficient | Proportion responses |
+| 3 | Binomial GLM | Odds ratio | Count data |
+| 4 | Time-series | Granger p-value | Temporal dynamics |
+| 5 | Mixed-effects | GLMM β | Clustered/hierarchical data |
+
+## Entry/Exit Dynamics
+
+Real-world groups (hospital wards, military units, work teams) have people
+entering *and* leaving.  Use `entry_rate` to simulate this:
+
+```{r entry_exit, eval = FALSE}
+sim_dynamic <- simulate_survival(
+  n_individuals = 1000,
+  n_timepoints  = 90,
+  effect_size   = 0.1,
+  entry_rate    = 0.02  # ~2% of initial size enter per day
+)
+# New entrants have entry_time > 1
+table(sim_dynamic$entry_time > 1)
+```
+
+## Next Steps
+
+- See the "Real Data" vignette for applying these methods to
+  biomedical datasets from the `survival` package.
+- Adjust `effect_size` and `base_survival` to explore statistical
+  power under different scenarios.

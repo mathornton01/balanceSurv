@@ -1,0 +1,199 @@
+---
+title: "Applying balanceSurv to Real Biomedical Data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Applying balanceSurv to Real Biomedical Data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## Overview
+
+This vignette demonstrates how to apply **balanceSurv** to a real
+biomedical dataset.  We use the `cgd` (Chronic Granulomatous Disease)
+dataset from the **survival** package, which records serious infections
+in patients enrolled in a clinical trial across 13 hospital centres.
+
+The key question: **Does the balance of treatment assignment across
+hospital centres affect patient outcomes?**
+
+## The CGD Dataset
+
+```{r load-data}
+library(balanceSurv)
+
+if (!requireNamespace("survival", quietly = TRUE)) {
+  message("Install the 'survival' package to run this vignette:")
+  message("  install.packages('survival')")
+  knitr::knit_exit()
+}
+
+data(cgd, package = "survival")
+str(cgd)
+```
+
+The dataset contains `r nrow(cgd)` records from `r length(unique(cgd$id))`
+patients across `r length(unique(cgd$center))` hospital centres.  Each
+patient was randomised to either `rIFN-g` (treatment) or placebo.
+
+Key variables:
+
+- `center`: Hospital centre (our "group" variable).
+- `treat`: Treatment assignment (`rIFN-g` or `placebo`).
+- `status`: Event indicator (1 = infection occurred).
+- `tstop`: Follow-up time in days.
+
+## Preparing the Data for balanceSurv
+
+Our package expects data in a (group × timepoint) format with balance
+and survival metrics.  We need to:
+
+1. Define "groups" = hospital centres.
+2. Define "timepoints" = discrete time intervals.
+3. At each timepoint, measure the treatment balance across centres
+   and the survival (infection-free) rate.
+
+```{r prepare}
+# How many centres?
+centres <- sort(unique(cgd$center))
+n_centres <- length(centres)
+cat("Number of hospital centres:", n_centres, "\n")
+
+# Set the package-wide n_groups
+set_n_groups(n_centres)
+
+# Discretise time into 30-day intervals
+max_time <- max(cgd$tstop)
+interval <- 30
+breaks <- seq(0, max_time + interval, by = interval)
+n_tp <- length(breaks) - 1
+cat("Time intervals (", interval, "-day):", n_tp, "\n")
+
+# For each time interval, compute:
+#   - Who is "at risk" (enrolled and not yet had an event)
+#   - Treatment balance across centres
+#   - Number of events (infections)
+
+# Create a centre-to-letter mapping so calculate_balance() works
+centre_map <- setNames(LETTERS[seq_along(centres)], centres)
+
+results <- lapply(seq_len(n_tp), function(i) {
+  t_start <- breaks[i]
+  t_end   <- breaks[i + 1]
+
+  # Patients at risk during this interval:
+  # They entered before t_end and haven't had their event before t_start
+  at_risk <- cgd[cgd$tstart < t_end & cgd$tstop >= t_start, ]
+
+  if (nrow(at_risk) == 0) {
+    return(data.frame(
+      sim = 1, timepoint = i, n_alive_start = 0,
+      n_survived = 0, n_died = 0, n_entered = 0,
+      balance = NA, chi_sq_stat = NA, chi_sq_p = NA,
+      daily_surv_prob = NA, cumul_surv_rate = NA
+    ))
+  }
+
+  n_start <- nrow(at_risk)
+
+  # Events during this interval
+  events_this_interval <- at_risk[at_risk$status == 1 &
+                                  at_risk$tstop >= t_start &
+                                  at_risk$tstop < t_end, ]
+  n_events <- nrow(events_this_interval)
+  n_survived <- n_start - n_events
+
+  # Treatment balance across centres
+  # Create a data frame in the format calculate_balance() expects
+  balance_df <- data.frame(
+    id    = seq_len(n_start),
+    group = centre_map[as.character(at_risk$center)]
+  )
+
+  bal    <- calculate_balance(balance_df, n_grp = n_centres)
+  chi_sq <- calculate_chi_squared(balance_df, n_grp = n_centres)
+
+  data.frame(
+    sim             = 1,
+    timepoint       = i,
+    n_alive_start   = n_start,
+    n_survived      = n_survived,
+    n_died          = n_events,
+    n_entered       = 0,
+    balance         = bal,
+    chi_sq_stat     = chi_sq$statistic,
+    chi_sq_p        = chi_sq$p.value,
+    daily_surv_prob = n_survived / n_start,
+    cumul_surv_rate = n_survived / nrow(cgd)
+  )
+})
+
+cgd_data <- do.call(rbind, results)
+head(cgd_data)
+```
+
+## Visualising Balance Over Time
+
+```{r balance-plot}
+plot(cgd_data$timepoint, cgd_data$balance,
+     type = "b", pch = 19, col = "steelblue",
+     xlab = paste0("Time Interval (", interval, "-day periods)"),
+     ylab = "Balance Metric",
+     main = "Treatment Balance Across Hospital Centres Over Time",
+     ylim = c(0, 1))
+abline(h = 1, lty = 2, col = "gray50")
+```
+
+## Running the Analyses
+
+```{r analyses}
+# Chi-squared approach
+cat("=== Chi-Squared Approach ===\n")
+res_chi <- analyze_chi_squared(cgd_data, verbose = TRUE)
+
+# Binomial approach
+cat("\n=== Binomial Approach ===\n")
+res_binom <- analyze_binomial(cgd_data, verbose = TRUE)
+```
+
+## Interpretation
+
+In the CGD trial, patients were randomised at the individual level, not
+at the hospital level.  This means treatment balance across centres was
+NOT explicitly controlled — some centres may have enrolled more treatment
+patients than others by chance.
+
+Our analysis asks: *Did this imbalance across centres correlate with
+infection rates?*  If so, it could indicate:
+
+- **Centre-level confounding**: centres with different patient mixes
+  may have different infection rates regardless of treatment.
+- **Treatment effect heterogeneity**: the treatment may work better
+  at some centres than others.
+
+This is exactly the kind of question balanceSurv is designed to
+investigate.
+
+## Adapting to Your Own Data
+
+To use balanceSurv with your own dataset, you need to:
+
+1. **Define groups**: What are the units? (hospitals, clinics, cohorts)
+2. **Define timepoints**: What is the time granularity? (days, weeks, months)
+3. **Create the summary data frame** with columns: `sim`, `timepoint`,
+   `n_alive_start`, `n_survived`, `n_died`, `balance`, `chi_sq_stat`,
+   `chi_sq_p`, `daily_surv_prob`, `cumul_surv_rate`.
+4. **Run the analyses**: `analyze_chi_squared()`, `analyze_binomial()`, etc.
+
+The simulation functions (`simulate_survival()`, `collect_simulation_data()`)
+are useful for power analysis — simulating what effect sizes you could
+detect with your study design.
