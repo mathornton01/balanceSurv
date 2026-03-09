@@ -219,31 +219,101 @@ significant results from most approaches.
 
 ---
 
-## Working with External Datasets
+## Real Biomedical Datasets
 
-### The CGD dataset (survival package)
+The package includes five real datasets from published clinical
+studies.  Each comes in two forms: `*_raw` (original patient-level
+data) and `*_prepared` (ready for analysis).
 
-If you have the **survival** package installed, you can analyze
-the classic Chronic Granulomatous Disease dataset:
+### Example 7: CGD Clinical Trial (Infections Across Hospital Centres)
 
-```{r cgd, eval = requireNamespace("survival", quietly = TRUE)}
-data(cgd, package = "survival")
+The Chronic Granulomatous Disease trial (Fleming & Harrington, 1991)
+randomised 128 patients to gamma interferon or placebo across 13
+hospital centres.  Randomisation was NOT stratified by centre.
 
-cgd_prep <- bs_prepare(
-  data        = cgd,
-  id_col      = "id",
-  group_col   = "center",
-  time_col    = "tstop",
-  event_col   = "status",
-  time_breaks = seq(0, 440, by = 30)
-)
+```{r cgd-real}
+data(cgd_raw)
+cat("Patients:", nrow(cgd_raw), "| Centres:", length(unique(cgd_raw$center)), "\n")
 
-res_cgd <- analyze_binomial(cgd_prep)
-knitr::kable(res_cgd$table, digits = 6,
-             caption = "Binomial Analysis: CGD Dataset")
+# Treatment balance varies by centre:
+knitr::kable(table(cgd_raw$center, cgd_raw$treatment),
+             caption = "Treatment allocation by centre")
 ```
 
-### Using column mapping for pre-aggregated data
+```{r cgd-analyze}
+# Pre-prepared version is ready to go
+data(cgd_prepared)
+all_cgd <- summarize_all_approaches(cgd_prepared, verbose = FALSE)
+knitr::kable(all_cgd$table, digits = 6,
+             caption = "CGD Trial: All Approaches")
+```
+
+### Example 8: NCCTG Lung Cancer (Patient Status Across Institutions)
+
+Loprinzi et al. (1994): advanced lung cancer patients from multiple
+NCCTG institutions.  Does the balance of ECOG performance status
+across institutions predict survival?
+
+```{r lung-real}
+data(lung_raw)
+cat("Patients:", nrow(lung_raw),
+    "| Institutions:", length(unique(lung_raw$institution)), "\n")
+
+data(lung_prepared)
+all_lung <- summarize_all_approaches(lung_prepared, verbose = FALSE)
+knitr::kable(all_lung$table, digits = 6,
+             caption = "Lung Cancer: All Approaches")
+```
+
+### Example 9: Colon Cancer Chemotherapy (Treatment Across Disease Extent)
+
+Moertel et al. (1990): 929 Stage B/C colon cancer patients.
+Treatment balance across extent-of-disease categories.
+
+```{r colon-real}
+data(colon_raw)
+knitr::kable(table(colon_raw$extent, colon_raw$treatment),
+             caption = "Treatment by disease extent")
+
+data(colon_prepared)
+all_colon <- summarize_all_approaches(colon_prepared, verbose = FALSE)
+knitr::kable(all_colon$table, digits = 6,
+             caption = "Colon Cancer: All Approaches")
+```
+
+### Example 10: Rat Tumor Study (Treatment Across Litters)
+
+Mantel, Bohidar & Ciminera (1977): 300 rats from 100 litters.
+
+```{r rats-real}
+data(rats_raw)
+cat("Rats:", nrow(rats_raw), "| Litters:", length(unique(rats_raw$litter)), "\n")
+
+data(rats_prepared)
+res_rats <- analyze_binomial(rats_prepared, verbose = FALSE)
+knitr::kable(res_rats$table, digits = 6,
+             caption = "Rat Tumor Study: Binomial Analysis")
+```
+
+### Example 11: Mayo Clinic PBC Trial (Edema Across Age Groups)
+
+Dickson et al. (1989): 312 primary biliary cholangitis patients.
+Treatment balance across age cohorts.
+
+```{r pbc-real}
+data(pbc_raw)
+knitr::kable(table(pbc_raw$age_group, pbc_raw$edema),
+             caption = "Edema status by age group")
+
+data(pbc_prepared)
+res_pbc <- analyze_chi_squared(pbc_prepared, verbose = FALSE)
+knitr::kable(res_pbc$table, digits = 6,
+             caption = "PBC Trial: Chi-Squared Analysis")
+```
+
+---
+
+## Using Column Mapping for Pre-Aggregated Data
 
 If your data is already in summary format (one row per
 group-timepoint) with non-standard column names, use `bs_colmap()`:
@@ -269,16 +339,28 @@ knitr::kable(res_mapped$table, digits = 6,
 
 ---
 
-## Summary
+## Summary of All Datasets
+
+### Simulated datasets (known ground truth)
 
 | Dataset | Domain | Groups | N | Effect? |
 |---------|--------|--------|---|---------|
-| `hospital_infections` | Healthcare | 8 hospitals | 500 | Moderate |
-| `clinical_trial` | Pharma | 15 sites | 800 | Moderate |
-| `military_units` | Defense | 20 units | 2000 | Moderate |
-| `school_retention` | Education | 12 schools | 1500 | Moderate |
-| `sim_null` | Simulation | 5 groups | 2000 x 20 | None |
-| `sim_effect` | Simulation | 5 groups | 2000 x 20 | Moderate |
+| `hospital_infections` | Healthcare | 8 hospitals | 500 | Simulated moderate |
+| `clinical_trial` | Pharma | 15 sites | 800 | Simulated moderate |
+| `military_units` | Defense | 20 units | 2,000 | Simulated moderate |
+| `school_retention` | Education | 12 schools | 1,500 | Simulated moderate |
+| `sim_null` | Simulation | 5 groups | 2,000 x 20 | None (negative control) |
+| `sim_effect` | Simulation | 5 groups | 2,000 x 20 | Simulated moderate |
+
+### Real published datasets (from clinical studies)
+
+| Dataset | Source | Groups | N | Reference |
+|---------|--------|--------|---|-----------|
+| `cgd_raw` / `cgd_prepared` | CGD trial | 13 centres | 128 | Fleming & Harrington (1991) |
+| `lung_raw` / `lung_prepared` | NCCTG | 17 institutions | 209 | Loprinzi et al. (1994) |
+| `colon_raw` / `colon_prepared` | Colon cancer | 4 extent levels | 929 | Moertel et al. (1990) |
+| `rats_raw` / `rats_prepared` | Rat tumor | 100 litters | 300 | Mantel et al. (1977) |
+| `pbc_raw` / `pbc_prepared` | PBC trial | 4 age groups | 312 | Dickson et al. (1989) |
 
 ### Key workflow:
 

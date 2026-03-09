@@ -90,12 +90,13 @@ bs_prepare <- function(data,
   group_levels <- sort(unique(groups))
   if (is.null(n_groups)) n_groups <- length(group_levels)
 
-  # Map groups to LETTERS for calculate_balance compatibility
+  # Map groups to short labels for internal use
   if (n_groups <= 26) {
-    group_map <- setNames(LETTERS[seq_along(group_levels)], group_levels)
+    mapped_levels <- LETTERS[seq_len(n_groups)]
   } else {
-    group_map <- setNames(paste0("G", seq_along(group_levels)), group_levels)
+    mapped_levels <- paste0("G", seq_len(n_groups))
   }
+  group_map <- setNames(mapped_levels, group_levels)
   groups_mapped <- group_map[groups]
 
   # Set package internal n_groups
@@ -156,8 +157,10 @@ bs_prepare <- function(data,
         stringsAsFactors = FALSE
       )
 
-      bal    <- calculate_balance(balance_df, n_grp = n_groups)
-      chi_sq <- calculate_chi_squared(balance_df, n_grp = n_groups)
+      bal    <- calculate_balance(balance_df, n_grp = n_groups,
+                                  group_levels = mapped_levels)
+      chi_sq <- calculate_chi_squared(balance_df, n_grp = n_groups,
+                                      group_levels = mapped_levels)
 
       row_idx <- row_idx + 1L
       all_rows[[row_idx]] <- data.frame(

@@ -4,7 +4,7 @@
 \alias{calculate_chi_squared}
 \title{Calculate Chi-Squared Imbalance Statistic}
 \usage{
-calculate_chi_squared(individuals, n_grp = NULL)
+calculate_chi_squared(individuals, n_grp = NULL, group_levels = NULL)
 }
 \arguments{
 \item{individuals}{A data frame with at least a \code{group} column.}

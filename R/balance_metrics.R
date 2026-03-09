@@ -50,14 +50,21 @@
 #' }
 #'
 #' @keywords internal
-calculate_balance <- function(individuals, n_grp = NULL) {
+calculate_balance <- function(individuals, n_grp = NULL, group_levels = NULL) {
   if (is.null(n_grp)) n_grp <- get_n_groups()
 
+  # Determine the group levels to use
+  if (is.null(group_levels)) {
+    if (n_grp <= 26) {
+      group_levels <- LETTERS[1:n_grp]
+    } else {
+      group_levels <- sort(unique(individuals$group))
+    }
+  }
+
   # Count how many individuals are in each group.
-  # We use table() + factor() to guarantee all K groups appear,
-  # even if some have zero members at this timepoint.
   group_counts <- as.numeric(table(factor(individuals$group,
-                                          levels = LETTERS[1:n_grp])))
+                                          levels = group_levels)))
 
   total <- sum(group_counts)
   if (total == 0) return(NA_real_)
@@ -95,11 +102,25 @@ calculate_balance <- function(individuals, n_grp = NULL) {
 #'
 #' @importFrom stats chisq.test
 #' @keywords internal
-calculate_chi_squared <- function(individuals, n_grp = NULL) {
+calculate_chi_squared <- function(individuals, n_grp = NULL, group_levels = NULL) {
   if (is.null(n_grp)) n_grp <- get_n_groups()
 
+  # Determine the group levels to use
+  if (is.null(group_levels)) {
+    if (n_grp <= 26) {
+      group_levels <- LETTERS[1:n_grp]
+    } else {
+      group_levels <- sort(unique(individuals$group))
+    }
+  }
+
   obs <- as.numeric(table(factor(individuals$group,
-                                 levels = LETTERS[1:n_grp])))
+                                 levels = group_levels)))
+
+  # Edge case: all counts are zero (empty group in this interval)
+  if (sum(obs) == 0) {
+    return(list(statistic = NA_real_, p.value = NA_real_))
+  }
 
   # suppressWarnings: chisq.test warns when expected counts
   # are small (< 5), which can happen late in a simulation
