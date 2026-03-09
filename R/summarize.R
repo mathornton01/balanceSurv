@@ -11,6 +11,32 @@
 #' comparative summary with a single table and multi-approach
 #' significance plot.
 #'
+#' @details
+#' The five approaches are:
+#' \enumerate{
+#'   \item **Chi-Squared** ([analyze_chi_squared()]): Pearson
+#'     correlation between \eqn{\chi^2} imbalance and survival.
+#'   \item **Beta Regression** ([analyze_beta_regression()]):
+#'     Beta distribution model for survival proportions.
+#'   \item **Binomial GLM** ([analyze_binomial()]): Logistic
+#'     regression with binomial likelihood.
+#'   \item **Time-Series** ([analyze_timeseries()]): VAR and
+#'     Granger causality for temporal dependence.
+#'   \item **Mixed-Effects** ([analyze_mixed_effects()]): GLMM
+#'     and Cox frailty for clustered data.
+#' }
+#'
+#' Each approach makes different assumptions and tests different
+#' aspects of the balance-survival relationship.  Consistency
+#' across approaches strengthens evidence; disagreement may
+#' indicate a weak signal or violated assumptions.  Users should
+#' consider multiple-testing corrections (e.g., Bonferroni or
+#' Holm) when interpreting \eqn{p}-values across the five
+#' approaches.
+#'
+#' See `vignette("methods", package = "balanceSurv")` for the
+#' full mathematical specification of each approach.
+#'
 #' @param data A data frame.  Can be output from [bs_prepare()]
 #'   or any data frame with the appropriate columns.
 #' @param col_map A [bs_colmap()] object, or NULL for defaults.
@@ -22,11 +48,12 @@
 #' @return A `bs_summary` object (also a `bs_result`) with:
 #'   \describe{
 #'     \item{table}{Data frame comparing all approaches
-#'       (approach, key statistic, estimate, p-value, significant).}
+#'       (approach, key statistic, estimate, \eqn{p}-value,
+#'       significant at \eqn{\alpha = 0.05}).}
 #'     \item{results}{Named list of individual `bs_result` objects.}
 #'   }
 #'   Use `print()` for the comparison table and `plot()` for
-#'   a significance comparison plot.
+#'   a \eqn{-\log_{10}(p)}-value bar chart.
 #'
 #' @examples
 #' \dontrun{

@@ -2,7 +2,7 @@
 % Please edit documentation in R/balance_metrics.R
 \name{calculate_balance}
 \alias{calculate_balance}
-\title{Calculate Group Balance}
+\title{Calculate Group Balance (Normalised Absolute Deviation)}
 \usage{
 calculate_balance(individuals, n_grp = NULL, group_levels = NULL)
 }
@@ -12,14 +12,18 @@ Each row represents one individual.}
 
 \item{n_grp}{Number of groups.  If \code{NULL} (the default), uses
 the package-level value from \code{\link[=get_n_groups]{get_n_groups()}}.}
+
+\item{group_levels}{Character vector of valid group labels, or
+NULL to infer from the data.}
 }
 \value{
 A single numeric value in [0, 1].
 1 = perfectly balanced, 0 = maximally imbalanced.
 }
 \description{
-Computes a custom balance metric in [0, 1] that measures
-how uniformly individuals are distributed across groups.
+Computes a balance metric in [0, 1] that measures how uniformly
+individuals are distributed across groups.  Higher values indicate
+more even distribution.
 }
 \details{
 The formula is:
@@ -27,6 +31,13 @@ The formula is:
 where \eqn{O_k} is the observed count in group \eqn{k},
 \eqn{E_k = N/K} is the expected count under uniformity,
 and \eqn{N} is the total number of individuals.
+
+The denominator \eqn{2N} is the maximum possible value of
+\eqn{\sum |O_k - E_k|} (when all individuals occupy one group),
+so the metric is always normalised to [0, 1].  This is
+equivalent to the complement of the index of qualitative variation
+(Wilcox, 1973) and is related to the \eqn{L^1} norm departure
+from the uniform distribution.
 }
 \examples{
 \dontrun{
@@ -36,5 +47,14 @@ set_n_groups(5)
 calculate_balance(df)
 }
 
+}
+\references{
+Wilcox, A.R. (1973). Indices of qualitative variation and
+political measurement. \emph{Western Political Quarterly}, 26(2),
+325--343.
+
+Pielou, E.C. (1966). The measurement of diversity in different
+types of biological collections. \emph{Journal of Theoretical Biology},
+13, 131--144.
 }
 \keyword{internal}

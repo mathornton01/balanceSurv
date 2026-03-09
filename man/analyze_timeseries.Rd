@@ -20,24 +20,41 @@ and VAR order selection.  Default 5.}
 \value{
 A \code{bs_result} object with:
 \describe{
-\item{table}{Data frame of key statistics.}
-\item{model}{List with VAR model and Granger test (if available).}
+\item{table}{Data frame with CCF values, VAR order and
+\eqn{R^2}, and Granger causality \eqn{p}-value.}
+\item{model}{List with VAR model and Granger test objects
+(if \pkg{vars} is available).}
 \item{plot_data}{Cross-correlation data for bar plot.}
 }
 }
 \description{
-Performs cross-correlation, VAR modelling, and Granger
-causality testing on the temporal relationship between
+Performs cross-correlation, vector autoregression (VAR), and
+Granger causality testing on the temporal relationship between
 group balance and daily survival.
 }
 \details{
-\strong{Cross-correlation:} Measures correlation between balance(t)
-and survival(t + lag).  Lag 0 = contemporaneous; positive lags
-mean balance leads survival.
+\strong{Cross-correlation (CCF).} The sample cross-correlation at
+lag \eqn{h} between the balance series \eqn{\{B_t\}} and
+survival series \eqn{\{S_t\}} is (Bartlett, 1946):
+\deqn{\hat{\rho}_{BS}(h) = \frac{\sum(B_t - \bar{B})(S_{t+h} - \bar{S})}
+  {\sqrt{\sum(B_t - \bar{B})^2 \sum(S_t - \bar{S})^2}}}
+When multiple clusters are available, the CCF is averaged
+across clusters.  Approximate 95\\% significance bands are
+\eqn{\pm 1.96 / \sqrt{T}}.
 
-\strong{Granger causality:} Tests whether past balance improves
-prediction of future survival beyond past survival alone.
-Requires the \pkg{vars} package.
+\strong{Vector Autoregression (VAR).} The bivariate system
+\eqn{(B_t, S_t)} is modelled as a VAR(\eqn{p}) process
+(Sims, 1980; Luetkepohl, 2005):
+\deqn{\mathbf{Y}_t = \mathbf{c} + \sum_{i=1}^{p} \mathbf{A}_i \mathbf{Y}_{t-i} + \mathbf{u}_t}
+where \eqn{\mathbf{Y}_t = (B_t, S_t)'} and \eqn{\mathbf{u}_t \sim N(\mathbf{0}, \Sigma)}.
+The lag order \eqn{p} is selected by minimising the Akaike
+Information Criterion (Akaike, 1974).
+
+\strong{Granger causality} (Granger, 1969) tests whether past
+balance improves prediction of future survival beyond past
+survival alone, via an \eqn{F}-test on the balance coefficients
+in the survival equation of the VAR.
+Requires the \pkg{vars} package (Pfaff, 2008).
 }
 \examples{
 \dontrun{
@@ -47,4 +64,27 @@ res <- analyze_timeseries(sim_effect, verbose = FALSE)
 res$table
 }
 
+}
+\references{
+Bartlett, M.S. (1946). On the theoretical specification and
+sampling properties of autocorrelated time-series. \emph{Supplement
+to the Journal of the Royal Statistical Society}, 8(1), 27--41.
+
+Granger, C.W.J. (1969). Investigating causal relations by
+econometric models and cross-spectral methods. \emph{Econometrica},
+37(3), 424--438.
+
+Sims, C.A. (1980). Macroeconomics and reality. \emph{Econometrica},
+48(1), 1--48.
+
+Akaike, H. (1974). A new look at the statistical model
+identification. \emph{IEEE Transactions on Automatic Control},
+19(6), 716--723.
+
+Luetkepohl, H. (2005). \emph{New Introduction to Multiple Time
+Series Analysis}. Springer.
+
+Pfaff, B. (2008). VAR, SVAR and SVEC models: Implementation
+within R package vars. \emph{Journal of Statistical Software},
+27(4), 1--32.
 }

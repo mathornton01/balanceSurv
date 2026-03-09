@@ -12,6 +12,31 @@
 #' (risk difference, relative risk, odds ratio) using a
 #' median-split comparison.
 #'
+#' @details
+#' At each time point, the number of survivors out of those at risk
+#' is modelled as a binomial random variable (McCullagh and Nelder,
+#' 1989):
+#' \deqn{(N_t - D_t) \mid B_t \sim \text{Binomial}(N_t, \pi_t)}
+#'
+#' The survival probability is linked to the balance metric through
+#' logistic regression:
+#' \deqn{\text{logit}(\pi_t) = \beta_0 + \beta_1 B_t}
+#'
+#' The odds ratio \eqn{\exp(\hat{\beta}_1)} gives the multiplicative
+#' change in survival odds per unit increase in balance.
+#'
+#' **Median-split effect sizes.** Observations are split at the
+#' median balance value.  Three non-parametric effect sizes are
+#' computed (Agresti, 2002):
+#' \itemize{
+#'   \item Risk difference: \eqn{\hat{p}_{\text{low}} - \hat{p}_{\text{high}}}
+#'   \item Risk ratio: \eqn{\hat{p}_{\text{low}} / \hat{p}_{\text{high}}}
+#'   \item Odds ratio: \eqn{[\hat{p}_{\text{low}}/(1-\hat{p}_{\text{low}})]
+#'     / [\hat{p}_{\text{high}}/(1-\hat{p}_{\text{high}})]}
+#' }
+#' A two-sample proportion test provides a \eqn{p}-value for the
+#' risk difference.
+#'
 #' @param data A data frame.  Can be output from [bs_prepare()]
 #'   or any data frame with the appropriate columns.
 #' @param col_map A [bs_colmap()] object, or NULL for defaults.
@@ -19,10 +44,20 @@
 #'
 #' @return A `bs_result` object with:
 #'   \describe{
-#'     \item{table}{Data frame of key statistics.}
-#'     \item{model}{The fitted [stats::glm()] object.}
+#'     \item{table}{Data frame with GLM coefficient (log-odds),
+#'       odds ratio with 95\% Wald CI, survival proportions for
+#'       high/low balance groups, risk difference, risk ratio,
+#'       and odds ratio.}
+#'     \item{model}{List with the fitted [stats::glm()] and
+#'       [stats::prop.test()] objects.}
 #'     \item{plot_data}{Data frame for plotting.}
 #'   }
+#'
+#' @references
+#' McCullagh, P. and Nelder, J.A. (1989). *Generalized Linear
+#' Models*, 2nd ed. Chapman & Hall.
+#'
+#' Agresti, A. (2002). *Categorical Data Analysis*, 2nd ed. Wiley.
 #'
 #' @examples
 #' # Using the bundled simulation data

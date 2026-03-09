@@ -22,10 +22,11 @@
 #      its magnitude depends on sample size.
 # ============================================================
 
-#' Calculate Group Balance
+#' Calculate Group Balance (Normalised Absolute Deviation)
 #'
-#' Computes a custom balance metric in \[0, 1\] that measures
-#' how uniformly individuals are distributed across groups.
+#' Computes a balance metric in \[0, 1\] that measures how uniformly
+#' individuals are distributed across groups.  Higher values indicate
+#' more even distribution.
 #'
 #' The formula is:
 #' \deqn{B = 1 - \frac{\sum_{k=1}^{K} |O_k - E_k|}{2N}}
@@ -33,13 +34,31 @@
 #' \eqn{E_k = N/K} is the expected count under uniformity,
 #' and \eqn{N} is the total number of individuals.
 #'
+#' The denominator \eqn{2N} is the maximum possible value of
+#' \eqn{\sum |O_k - E_k|} (when all individuals occupy one group),
+#' so the metric is always normalised to \[0, 1\].  This is
+#' equivalent to the complement of the index of qualitative variation
+#' (Wilcox, 1973) and is related to the \eqn{L^1} norm departure
+#' from the uniform distribution.
+#'
 #' @param individuals A data frame with at least a `group` column.
 #'   Each row represents one individual.
 #' @param n_grp Number of groups.  If `NULL` (the default), uses
 #'   the package-level value from [get_n_groups()].
+#' @param group_levels Character vector of valid group labels, or
+#'   NULL to infer from the data.
 #'
 #' @return A single numeric value in \[0, 1\].
 #'   1 = perfectly balanced, 0 = maximally imbalanced.
+#'
+#' @references
+#' Wilcox, A.R. (1973). Indices of qualitative variation and
+#' political measurement. *Western Political Quarterly*, 26(2),
+#' 325--343.
+#'
+#' Pielou, E.C. (1966). The measurement of diversity in different
+#' types of biological collections. *Journal of Theoretical Biology*,
+#' 13, 131--144.
 #'
 #' @examples
 #' \dontrun{
@@ -80,17 +99,35 @@ calculate_balance <- function(individuals, n_grp = NULL, group_levels = NULL) {
 
 #' Calculate Chi-Squared Imbalance Statistic
 #'
-#' Computes the chi-squared goodness-of-fit statistic testing
-#' whether the group counts are uniformly distributed.
+#' Computes the Pearson chi-squared goodness-of-fit statistic
+#' (Pearson, 1900) testing whether group counts follow a uniform
+#' distribution:
+#' \deqn{\chi^2 = \sum_{k=1}^{K} \frac{(O_k - E_k)^2}{E_k}}
+#'
+#' Under the null hypothesis of uniform allocation,
+#' \eqn{\chi^2 \sim \chi^2_{K-1}}.  Higher values indicate
+#' greater departure from balance.  Unlike the normalised balance
+#' metric (see [calculate_balance()]), the chi-squared statistic
+#' is unbounded above and depends on sample size.
 #'
 #' @param individuals A data frame with at least a `group` column.
 #' @param n_grp Number of groups.  Defaults to [get_n_groups()].
+#' @param group_levels Character vector of valid group labels, or
+#'   NULL to infer from the data.
 #'
 #' @return A named list with components:
 #'   \describe{
 #'     \item{statistic}{The chi-squared test statistic.}
-#'     \item{p.value}{The p-value from the chi-squared test.}
+#'     \item{p.value}{The p-value from the chi-squared test
+#'       with \eqn{K - 1} degrees of freedom.}
 #'   }
+#'
+#' @references
+#' Pearson, K. (1900). On the criterion that a given system of
+#' deviations from the probable in the case of a correlated system
+#' of variables is such that it can be reasonably supposed to have
+#' arisen from random sampling. *Philosophical Magazine*, 50(302),
+#' 157--175.
 #'
 #' @examples
 #' \dontrun{

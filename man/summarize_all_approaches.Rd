@@ -22,16 +22,43 @@ Default FALSE.}
 A \code{bs_summary} object (also a \code{bs_result}) with:
 \describe{
 \item{table}{Data frame comparing all approaches
-(approach, key statistic, estimate, p-value, significant).}
+(approach, key statistic, estimate, \eqn{p}-value,
+significant at \eqn{\alpha = 0.05}).}
 \item{results}{Named list of individual \code{bs_result} objects.}
 }
 Use \code{print()} for the comparison table and \code{plot()} for
-a significance comparison plot.
+a \eqn{-\log_{10}(p)}-value bar chart.
 }
 \description{
 Runs all five approaches on the same dataset and returns a
 comparative summary with a single table and multi-approach
 significance plot.
+}
+\details{
+The five approaches are:
+\enumerate{
+\item \strong{Chi-Squared} (\code{\link[=analyze_chi_squared]{analyze_chi_squared()}}): Pearson
+correlation between \eqn{\chi^2} imbalance and survival.
+\item \strong{Beta Regression} (\code{\link[=analyze_beta_regression]{analyze_beta_regression()}}):
+Beta distribution model for survival proportions.
+\item \strong{Binomial GLM} (\code{\link[=analyze_binomial]{analyze_binomial()}}): Logistic
+regression with binomial likelihood.
+\item \strong{Time-Series} (\code{\link[=analyze_timeseries]{analyze_timeseries()}}): VAR and
+Granger causality for temporal dependence.
+\item \strong{Mixed-Effects} (\code{\link[=analyze_mixed_effects]{analyze_mixed_effects()}}): GLMM
+and Cox frailty for clustered data.
+}
+
+Each approach makes different assumptions and tests different
+aspects of the balance-survival relationship.  Consistency
+across approaches strengthens evidence; disagreement may
+indicate a weak signal or violated assumptions.  Users should
+consider multiple-testing corrections (e.g., Bonferroni or
+Holm) when interpreting \eqn{p}-values across the five
+approaches.
+
+See \code{vignette("methods", package = "balanceSurv")} for the
+full mathematical specification of each approach.
 }
 \examples{
 \dontrun{

@@ -1,0 +1,505 @@
+---
+title: "Mathematical Methods and Statistical Framework"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Mathematical Methods and Statistical Framework}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+## 1. Overview
+
+**balanceSurv** investigates a specific statistical question: does the
+evenness of a categorical trait's distribution across groups predict
+survival outcomes within those groups?  This vignette defines every
+metric and model used in the package, states the assumptions, and
+provides full references.
+
+Throughout, we use the following notation:
+
+| Symbol | Meaning |
+|--------|---------|
+| $K$ | Number of trait categories (groups) |
+| $N_t$ | Number of individuals at risk at time $t$ |
+| $O_k$ | Observed count in group $k$ |
+| $E_k = N_t / K$ | Expected count under uniformity |
+| $B_t$ | Balance metric at time $t$ |
+| $\chi^2_t$ | Chi-squared imbalance statistic at time $t$ |
+| $S_t$ | Daily survival probability at time $t$ |
+
+---
+
+## 2. Balance Metrics
+
+### 2.1 Normalised Absolute Deviation (Balance Metric)
+
+We define balance $B_t$ as:
+
+$$B_t = 1 - \frac{\sum_{k=1}^{K} |O_k - E_k|}{2 N_t}$$
+
+where $E_k = N_t / K$ is the expected count under perfect uniformity.
+
+**Properties:**
+
+- $B_t \in [0, 1]$.
+- $B_t = 1$ when all groups have exactly equal counts ($O_k = E_k$ for
+  all $k$).
+- $B_t \to 0$ as all individuals concentrate in a single group.
+- The denominator $2N_t$ is the maximum possible value of
+  $\sum |O_k - E_k|$, achieved when all $N_t$ individuals are in one
+  group. This normalisation is equivalent to subtracting the index of
+  qualitative variation from 1 (Wilcox, 1973).
+
+This metric is closely related to the complement of the normalised
+Gini mean difference for categorical data. It can also be seen as a
+discrete analogue of the evenness index used in ecology (Pielou, 1966),
+though ours uses the $L^1$ norm rather than Shannon entropy.
+
+### 2.2 Chi-Squared Goodness-of-Fit Statistic
+
+The Pearson chi-squared statistic (Pearson, 1900) tests departure
+from a uniform distribution:
+
+$$\chi^2 = \sum_{k=1}^{K} \frac{(O_k - E_k)^2}{E_k}$$
+
+Under the null hypothesis of uniform allocation, $\chi^2 \sim \chi^2_{K-1}$.
+Higher values indicate greater imbalance.
+
+**Relationship to the balance metric:**
+Both measure departure from uniformity, but $\chi^2$ is unbounded above,
+scale-dependent (grows with $N_t$), and penalises large deviations
+quadratically.  The balance metric $B_t$ is bounded, scale-free, and
+uses absolute deviations.  The package computes both because they capture
+complementary information: $B_t$ for interpretable effect sizes and
+$\chi^2$ for formal hypothesis testing.
+
+---
+
+## 3. Simulation Model
+
+The internal simulation engine generates synthetic data with known
+ground truth, providing a testbed for the analytic methods.
+
+### 3.1 Group Allocation
+
+At time $t = 0$, each of $N$ individuals is independently assigned to
+one of $K$ groups with equal probability $1/K$.  This multinomial
+allocation produces random deviations from perfect balance, especially
+when $N/K$ is small.
+
+### 3.2 Discrete-Time Survival Process
+
+At each discrete time step $t = 1, 2, \ldots, T$, every living
+individual faces an independent Bernoulli survival trial:
+
+$$Y_{it} \mid B_t \sim \text{Bernoulli}(p_t)$$
+
+where the survival probability is:
+
+$$p_t = \text{base\_survival} + \text{effect\_size} \times (B_t - 0.5)$$
+
+clamped to $[0.01, \, 1]$ to prevent degenerate probabilities.
+
+**Interpretation:**
+
+- When effect_size $= 0$, balance has no influence on survival
+  (the null hypothesis holds).
+- The centring at $B_t - 0.5$ ensures that perfectly balanced groups
+  ($B_t \approx 1$) have *higher* survival than imbalanced groups
+  ($B_t \approx 0$) when effect_size $> 0$.
+- The feedback loop is central: deaths change group composition, which
+  changes $B_t$, which changes future survival probabilities.  This
+  creates temporal dependence that motivates the time-series and
+  mixed-effects approaches.
+
+### 3.3 Entry/Exit Dynamics
+
+When `entry_rate` $> 0$, new individuals arrive at each time step:
+
+$$N_{\text{new},t} \sim \text{Poisson}(\lambda \cdot N)$$
+
+where $\lambda$ is the entry rate and $N$ is the initial population size.
+New entrants are assigned to groups with equal probability.  This
+models open populations (hospital admissions, new hires, etc.) where
+balance changes from both arrivals and departures.
+
+### 3.4 Aggregated Summary Statistics
+
+After simulation, the package records for each time step:
+
+| Quantity | Definition |
+|----------|------------|
+| $N_t$ | Number alive at start of time $t$ |
+| $D_t$ | Number dying during time $t$ |
+| $B_t$ | Balance metric among the $N_t$ at-risk individuals |
+| $\chi^2_t$ | Chi-squared statistic among the $N_t$ individuals |
+| $S_t = (N_t - D_t) / N_t$ | Observed daily survival probability |
+
+This produces the summary data frame that all `analyze_*()` functions
+operate on.
+
+---
+
+## 4. Analytic Approaches
+
+Each approach models the relationship between balance/imbalance and
+survival from a different statistical perspective.  Using multiple
+approaches provides a sensitivity analysis: results that are consistent
+across methods provide stronger evidence than those that depend on a
+single model's assumptions.
+
+### 4.1 Approach 1: Chi-Squared Correlation (`analyze_chi_squared`)
+
+**Model.** We compute the Pearson product-moment correlation
+coefficient (Pearson, 1895) between the chi-squared imbalance statistic
+and the daily survival probability:
+
+$$r = \frac{\sum_{i=1}^{n}(\chi^2_i - \bar{\chi}^2)(S_i - \bar{S})}
+           {\sqrt{\sum_{i=1}^{n}(\chi^2_i - \bar{\chi}^2)^2
+                  \sum_{i=1}^{n}(S_i - \bar{S})^2}}$$
+
+and fit the simple linear regression:
+
+$$S_i = \beta_0 + \beta_1 \chi^2_i + \varepsilon_i, \quad
+  \varepsilon_i \sim N(0, \sigma^2)$$
+
+**Reported statistics:**
+
+- Pearson $r$ and its two-sided $p$-value (via `stats::cor.test`)
+- OLS intercept $\beta_0$ and slope $\beta_1$
+- $R^2 = r^2$ (coefficient of determination)
+- $F$-statistic for the overall regression
+
+**Assumptions:** Linearity, independence of observations, constant
+variance, normally distributed residuals.  These are approximate for
+survival proportions; the beta regression (Approach 2) relaxes the
+distributional assumption.
+
+**References:** Pearson (1895); Fisher (1922).
+
+### 4.2 Approach 2: Beta Regression (`analyze_beta_regression`)
+
+**Motivation.** Daily survival probability $S_t \in (0, 1)$ is a
+bounded proportion.  OLS can predict values outside $[0, 1]$;
+beta regression models the response with the Beta distribution, which
+is naturally supported on $(0, 1)$.
+
+**Model.** Following Ferrari and Cribari-Neto (2004), we assume:
+
+$$S_i \sim \text{Beta}(\mu_i, \phi)$$
+
+parametrised so that $\text{E}(S_i) = \mu_i$ and
+$\text{Var}(S_i) = \mu_i(1 - \mu_i) / (1 + \phi)$, where $\phi > 0$
+is a precision parameter.
+
+The mean is linked to the balance predictor through a logit function:
+
+$$\text{logit}(\mu_i) = \log\!\left(\frac{\mu_i}{1 - \mu_i}\right)
+  = \beta_0 + \beta_1 B_i$$
+
+**Boundary handling.** When $S_i \in \{0, 1\}$ (all survive or all die
+in a period), the Beta likelihood is undefined.  Following Smithson and
+Verkuilen (2006), we apply the transformation:
+
+$$S_i^{*} = \frac{S_i (n - 1) + 0.5}{n}$$
+
+and further clamp to $[10^{-6}, \, 1 - 10^{-6}]$.
+
+**Reported statistics:**
+
+- Balance coefficient $\beta_1$ with standard error and $z$-test
+  $p$-value
+- Pseudo $R^2$ (squared correlation between linear predictor and
+  link-transformed response)
+- Log-likelihood of the fitted model
+
+**References:** Ferrari and Cribari-Neto (2004); Smithson and Verkuilen
+(2006); Cribari-Neto and Zeileis (2010) for the `betareg` implementation.
+
+### 4.3 Approach 3: Binomial GLM (`analyze_binomial`)
+
+**Model.** At each time point, the number of survivors out of those at
+risk follows a binomial distribution:
+
+$$(N_t - D_t) \mid B_t \sim \text{Binomial}(N_t, \, \pi_t)$$
+
+We model the survival probability via a logistic regression:
+
+$$\text{logit}(\pi_t) = \beta_0 + \beta_1 B_t$$
+
+fitted by maximum likelihood (McCullagh and Nelder, 1989).
+
+**Effect sizes.** In addition to the GLM, we compute non-parametric
+effect sizes using a median-split on balance:
+
+- **Risk difference:** $\text{RD} = \hat{p}_{\text{low}} - \hat{p}_{\text{high}}$,
+  where $\hat{p}_{\text{high}}$ and $\hat{p}_{\text{low}}$ are the
+  observed survival proportions above and below the median balance.
+
+- **Risk ratio:** $\text{RR} = \hat{p}_{\text{low}} / \hat{p}_{\text{high}}$
+
+- **Odds ratio:** $\text{OR} = \frac{\hat{p}_{\text{low}} / (1 - \hat{p}_{\text{low}})}
+                                     {\hat{p}_{\text{high}} / (1 - \hat{p}_{\text{high}})}$
+
+A two-sample proportion test (`stats::prop.test`) provides a $p$-value
+for the risk difference.
+
+**Reported statistics:**
+
+- GLM balance coefficient (log-odds scale) and odds ratio with 95% Wald CI
+- Survival probabilities for high- and low-balance groups
+- Risk difference, risk ratio, and odds ratio from the median split
+
+**References:** McCullagh and Nelder (1989); Agresti (2002).
+
+### 4.4 Approach 4: Time-Series Analysis (`analyze_timeseries`)
+
+**Motivation.** The previous approaches treat observations as
+independent.  In reality, balance and survival at time $t$ depend on
+their values at $t - 1, t - 2, \ldots$ because deaths at time $t$
+alter the population composition at $t + 1$.  Time-series methods
+explicitly model this temporal dependence.
+
+#### 4.4.1 Cross-Correlation Function (CCF)
+
+The sample cross-correlation at lag $h$ between the balance series
+$\{B_t\}$ and the survival series $\{S_t\}$ is:
+
+$$\hat{\rho}_{BS}(h) = \frac{\sum_{t=1}^{T-h}(B_t - \bar{B})(S_{t+h} - \bar{S})}
+                             {\sqrt{\sum(B_t - \bar{B})^2 \sum(S_t - \bar{S})^2}}$$
+
+When multiple clusters (simulations) are available, we average the CCF
+across clusters.  Approximate 95% significance bands are
+$\pm 1.96 / \sqrt{T}$ (Bartlett, 1946).
+
+#### 4.4.2 Vector Autoregression (VAR)
+
+We model the bivariate system $(B_t, S_t)$ as a VAR($p$) process
+(Sims, 1980; Luetkepohl, 2005):
+
+$$\mathbf{Y}_t = \mathbf{c} + \sum_{i=1}^{p} \mathbf{A}_i \mathbf{Y}_{t-i} + \mathbf{u}_t$$
+
+where $\mathbf{Y}_t = (B_t, S_t)'$, $\mathbf{A}_i$ are $2 \times 2$
+coefficient matrices, and $\mathbf{u}_t \sim N(\mathbf{0}, \boldsymbol{\Sigma})$.
+The lag order $p$ is selected by minimising the Akaike Information
+Criterion (AIC; Akaike, 1974).
+
+#### 4.4.3 Granger Causality
+
+We test whether past values of balance improve the prediction of
+survival beyond what past survival alone provides (Granger, 1969).
+Formally, balance Granger-causes survival if, in the VAR equation
+for $S_t$, the coefficients on lagged $B_{t-1}, \ldots, B_{t-p}$ are
+jointly non-zero.  This is tested with an $F$-statistic:
+
+$$H_0: a_{S \leftarrow B,1} = a_{S \leftarrow B,2} = \cdots = a_{S \leftarrow B,p} = 0$$
+
+A significant result means that knowing past balance values helps
+predict future survival, consistent with a causal pathway from
+balance to survival.
+
+**Reported statistics:**
+
+- CCF at lag 0 and at the strongest lag
+- VAR optimal order (by AIC) and $R^2$ of the survival equation
+- Granger causality $p$-value
+
+**References:** Granger (1969); Sims (1980); Akaike (1974);
+Luetkepohl (2005); Pfaff (2008) for the `vars` implementation.
+
+### 4.5 Approach 5: Mixed-Effects Models (`analyze_mixed_effects`)
+
+**Motivation.** When data come from multiple clusters (hospitals,
+trial sites, simulation runs), observations within a cluster are
+correlated.  Mixed-effects models handle this by including
+cluster-specific random effects.
+
+#### 4.5.1 Generalised Linear Mixed Model (GLMM)
+
+The GLMM extends the binomial GLM (Approach 3) with a random intercept
+for each cluster $j$:
+
+$$\text{logit}(\pi_{tj}) = \beta_0 + \beta_1 B_{tj} + u_j, \quad
+  u_j \sim N(0, \sigma^2_u)$$
+
+$$(N_{tj} - D_{tj}) \mid \pi_{tj} \sim \text{Binomial}(N_{tj}, \pi_{tj})$$
+
+The random intercept $u_j$ absorbs between-cluster variability in
+baseline survival rates.  The fixed effect $\beta_1$ estimates the
+within-cluster association between balance and survival, adjusted for
+clustering.
+
+Estimation uses adaptive Gauss-Hermite quadrature via the BOBYQA
+optimiser (Bates et al., 2015).
+
+**Reported statistics:**
+
+- Fixed-effect balance coefficient $\hat{\beta}_1$ (log-odds) with Wald
+  $z$-test $p$-value
+- Odds ratio $\exp(\hat{\beta}_1)$ with 95% Wald CI
+- Random intercept variance $\hat{\sigma}^2_u$
+
+#### 4.5.2 Mixed-Effects Cox Proportional Hazards
+
+When the `coxme` package is available, we also fit a frailty-type
+Cox model (Cox, 1972; Therneau, 2003):
+
+$$h(t \mid B, u_j) = h_0(t) \exp(\beta B_{tj} + u_j)$$
+
+where $h_0(t)$ is an unspecified baseline hazard and $u_j \sim N(0, \theta)$
+is a cluster-specific frailty term.
+
+**Reported statistics:**
+
+- Balance coefficient $\hat{\beta}$ with Wald $p$-value
+- Hazard ratio $\exp(\hat{\beta})$ with 95% CI
+- If $\text{HR} < 1$, higher balance is associated with lower hazard
+  (better survival); if $\text{HR} > 1$, the reverse.
+
+**References:** Cox (1972); Breslow (1974); Therneau, Grambsch, and
+Pankratz (2003); Bates et al. (2015).
+
+---
+
+## 5. Data Preparation (`bs_prepare`)
+
+The `bs_prepare()` function converts individual-level data into the
+summary format required by the analysis functions.  The procedure is:
+
+1. **Time discretisation.** Continuous follow-up times are binned into
+   intervals using user-specified break points (or 20 equal-width bins
+   by default).
+
+2. **At-risk set.** For each cluster $j$ and time interval
+   $[t_i, t_{i+1})$, the at-risk set includes all individuals whose
+   event or censoring time is $\geq t_i$.
+
+3. **Event counting.** Events (deaths, infections, etc.) are counted
+   within each interval: $D_{tj} = \sum \mathbf{1}(t_i \leq T_{\text{event}} < t_{i+1})$.
+
+4. **Balance computation.** Among the at-risk individuals in each
+   interval, we compute $B_{tj}$ and $\chi^2_{tj}$ using the formulas
+   from Section 2.
+
+5. **Survival probability.** $S_{tj} = (N_{tj} - D_{tj}) / N_{tj}$.
+
+This mirrors the life-table method (Cutler and Ederer, 1958) with the
+addition of balance and chi-squared statistics at each interval.
+
+---
+
+## 6. Interpretation Guidelines
+
+### 6.1 Consistency Across Approaches
+
+The five approaches make different distributional assumptions and
+model different aspects of the data.  If all five yield significant
+results in the same direction, the evidence for a balance-survival
+link is strong.  If only one or two approaches are significant, the
+signal may be weak, method-specific, or driven by a violated
+assumption.
+
+### 6.2 Limitations
+
+- **Ecological inference.** The analyses operate at the group level.
+  A significant group-level association does not imply an
+  individual-level causal mechanism (Robinson, 1950).
+
+- **Confounding.** Balance may correlate with other group-level
+  characteristics (size, resources, case mix) that drive survival.
+  The package measures association, not causation, unless the
+  simulation model with known `effect_size` is used.
+
+- **Multiple testing.** Running five approaches on the same data
+  inflates the family-wise error rate.  Users should consider
+  Bonferroni or Holm corrections when interpreting $p$-values across
+  approaches.
+
+---
+
+## References
+
+Agresti, A. (2002). *Categorical Data Analysis*, 2nd ed. Wiley.
+
+Akaike, H. (1974). A new look at the statistical model identification.
+*IEEE Transactions on Automatic Control*, 19(6), 716--723.
+
+Bartlett, M.S. (1946). On the theoretical specification and sampling
+properties of autocorrelated time-series. *Supplement to the Journal
+of the Royal Statistical Society*, 8(1), 27--41.
+
+Bates, D., Maechler, M., Bolker, B., and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. *Journal of Statistical
+Software*, 67(1), 1--48.
+
+Breslow, N.E. (1974). Covariance analysis of censored survival data.
+*Biometrics*, 30(1), 89--99.
+
+Cox, D.R. (1972). Regression models and life-tables. *Journal of the
+Royal Statistical Society: Series B*, 34(2), 187--220.
+
+Cribari-Neto, F. and Zeileis, A. (2010). Beta regression in R.
+*Journal of Statistical Software*, 34(2), 1--24.
+
+Cutler, S.J. and Ederer, F. (1958). Maximum utilization of the
+life table method in analyzing survival. *Journal of Chronic
+Diseases*, 8(6), 699--712.
+
+Ferrari, S. and Cribari-Neto, F. (2004). Beta regression for
+modelling rates and proportions. *Journal of Applied Statistics*,
+31(7), 799--815.
+
+Fisher, R.A. (1922). On the mathematical foundations of theoretical
+statistics. *Philosophical Transactions of the Royal Society A*,
+222(594--604), 309--368.
+
+Granger, C.W.J. (1969). Investigating causal relations by
+econometric models and cross-spectral methods. *Econometrica*,
+37(3), 424--438.
+
+Luetkepohl, H. (2005). *New Introduction to Multiple Time Series
+Analysis*. Springer.
+
+McCullagh, P. and Nelder, J.A. (1989). *Generalized Linear Models*,
+2nd ed. Chapman & Hall.
+
+Pearson, K. (1895). Notes on regression and inheritance in the case
+of two parents. *Proceedings of the Royal Society of London*,
+58, 240--242.
+
+Pearson, K. (1900). On the criterion that a given system of
+deviations from the probable in the case of a correlated system of
+variables is such that it can be reasonably supposed to have arisen
+from random sampling. *Philosophical Magazine*, 50(302), 157--175.
+
+Pfaff, B. (2008). VAR, SVAR and SVEC models: Implementation
+within R package vars. *Journal of Statistical Software*, 27(4),
+1--32.
+
+Pielou, E.C. (1966). The measurement of diversity in different
+types of biological collections. *Journal of Theoretical Biology*,
+13, 131--144.
+
+Robinson, W.S. (1950). Ecological correlations and the behavior of
+individuals. *American Sociological Review*, 15(3), 351--357.
+
+Sims, C.A. (1980). Macroeconomics and reality. *Econometrica*,
+48(1), 1--48.
+
+Smithson, M. and Verkuilen, J. (2006). A better lemon squeezer?
+Maximum-likelihood regression with beta-distributed dependent
+variables. *Psychological Methods*, 11(1), 54--71.
+
+Therneau, T.M., Grambsch, P.M., and Pankratz, V.S. (2003).
+Penalized survival models and frailty. *Journal of Computational
+and Graphical Statistics*, 12(1), 156--175.
+
+Wilcox, A.R. (1973). Indices of qualitative variation and political
+measurement. *Western Political Quarterly*, 26(2), 325--343.

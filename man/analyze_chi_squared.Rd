@@ -19,15 +19,38 @@ Default TRUE.}
 \value{
 A \code{bs_result} object with:
 \describe{
-\item{table}{Data frame of key statistics (r, slope, R-squared, p-values).}
-\item{model}{List containing the \code{\link[stats:cor.test]{stats::cor.test()}} and \code{\link[stats:lm]{stats::lm()}} results.}
-\item{plot_data}{Data frame for plotting.  Use \code{plot()} on the result.}
+\item{table}{Data frame of key statistics (Pearson \eqn{r},
+regression slope, \eqn{R^2}, \eqn{F}-statistic, and
+associated \eqn{p}-values).}
+\item{model}{List containing the \code{\link[stats:cor.test]{stats::cor.test()}} and
+\code{\link[stats:lm]{stats::lm()}} results.}
+\item{plot_data}{Data frame for plotting.  Use \code{plot()} on
+the result.}
 }
 }
 \description{
-Tests whether the chi-squared imbalance statistic predicts
-daily survival probability using Pearson correlation and
-linear regression.
+Tests whether the chi-squared imbalance statistic
+\eqn{\chi^2 = \sum (O_k - E_k)^2 / E_k} predicts daily
+survival probability using Pearson correlation and ordinary
+least-squares regression.
+}
+\details{
+\strong{Pearson correlation} (Pearson, 1895) measures the linear
+association between \eqn{\chi^2} (imbalance) and \eqn{S}
+(survival):
+\deqn{r = \frac{\sum(\chi^2_i - \bar{\chi}^2)(S_i - \bar{S})}
+  {\sqrt{\sum(\chi^2_i - \bar{\chi}^2)^2
+  \sum(S_i - \bar{S})^2}}}
+
+\strong{Linear regression} fits \eqn{S_i = \beta_0 + \beta_1 \chi^2_i + \varepsilon_i}
+with \eqn{\varepsilon_i \sim N(0, \sigma^2)}.
+A negative \eqn{\beta_1} means higher imbalance predicts lower
+survival.  The \eqn{F}-statistic tests \eqn{H_0: \beta_1 = 0}.
+
+\strong{Assumptions:} Linearity, independence of observations,
+homoscedasticity, normal residuals.  For bounded proportions,
+consider \code{\link[=analyze_beta_regression]{analyze_beta_regression()}} which models the response
+distribution directly.
 }
 \examples{
 # Using the bundled simulation data (known moderate effect)
@@ -40,4 +63,13 @@ data(cgd_prepared)
 res_cgd <- analyze_chi_squared(cgd_prepared, verbose = FALSE)
 res_cgd$table
 
+}
+\references{
+Pearson, K. (1895). Notes on regression and inheritance in the
+case of two parents. \emph{Proceedings of the Royal Society of London},
+58, 240--242.
+
+Fisher, R.A. (1922). On the mathematical foundations of
+theoretical statistics. \emph{Philosophical Transactions of the Royal
+Society A}, 222(594--604), 309--368.
 }

@@ -21,15 +21,26 @@ knitr::opts_chunk$set(
 **balanceSurv** investigates whether the *balance* (evenness of distribution)
 of a trait across groups affects group-level survival outcomes.
 
+Balance is measured by two complementary metrics:
+
+$$B = 1 - \frac{\sum_{k=1}^{K} |O_k - E_k|}{2N} \in [0, 1]$$
+
+and the Pearson chi-squared statistic:
+
+$$\chi^2 = \sum_{k=1}^{K} \frac{(O_k - E_k)^2}{E_k}$$
+
+where $O_k$ is the observed count in group $k$, $E_k = N/K$ is the expected
+count under uniformity, $K$ is the number of groups, and $N$ is the total
+population.
+
 The package provides:
 
 - **`bs_prepare()`**: Converts individual-level data into the summary format
-  needed for analysis.
+  needed for analysis (life-table style aggregation with balance metrics).
 - **`bs_colmap()`**: Maps your column names to the roles the package expects,
   so you can use any dataset without renaming columns.
-- **Five analytic approaches**: chi-squared correlation, beta regression,
-  binomial GLM, time-series (VAR / Granger causality), and mixed-effects
-  models.
+- **Five analytic approaches**: each models the balance-survival relationship
+  from a different statistical perspective.
 - **Tables and plots**: Every analysis returns a structured result with a
   `$table` data frame and `plot()` method.
 
@@ -102,15 +113,24 @@ plot(res)
 
 ## The Five Approaches
 
-| # | Function | Tests | Best For |
-|---|----------|-------|----------|
-| 1 | `analyze_chi_squared()` | Pearson *r* between imbalance and survival | Quick screening |
-| 2 | `analyze_beta_regression()` | Beta regression on proportions | Bounded responses |
-| 3 | `analyze_binomial()` | Binomial GLM + effect sizes | Count data |
-| 4 | `analyze_timeseries()` | Cross-correlation + Granger causality | Temporal dynamics |
-| 5 | `analyze_mixed_effects()` | GLMM + Cox mixed-effects | Clustered data |
+| # | Function | Model | Key Statistic |
+|---|----------|-------|---------------|
+| 1 | `analyze_chi_squared()` | Pearson correlation + OLS | $r$, $R^2$, $F$-test |
+| 2 | `analyze_beta_regression()` | Beta regression (logit link) | $\beta_1$, pseudo-$R^2$ |
+| 3 | `analyze_binomial()` | Binomial GLM (logistic) | OR, RR, RD |
+| 4 | `analyze_timeseries()` | VAR + Granger causality | CCF, Granger $p$ |
+| 5 | `analyze_mixed_effects()` | GLMM + Cox frailty | GLMM $\beta$, HR |
 
-## Next Steps
+Each approach makes different assumptions (linearity, distributional
+form, independence, temporal structure).  Results that are consistent
+across approaches provide stronger evidence than those from a single
+method.
 
-See the **Real Data** vignette for a worked example using the CGD
-(Chronic Granulomatous Disease) dataset from the `survival` package.
+## Further Reading
+
+- **`vignette("methods")`**: Full mathematical specification of every
+  metric and model, with formal references.
+- **`vignette("tutorial")`**: Eight worked examples using bundled
+  simulated and real biomedical datasets.
+- **`vignette("real-data")`**: Detailed walkthrough of the CGD clinical
+  trial dataset.

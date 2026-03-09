@@ -10,17 +10,30 @@ calculate_chi_squared(individuals, n_grp = NULL, group_levels = NULL)
 \item{individuals}{A data frame with at least a \code{group} column.}
 
 \item{n_grp}{Number of groups.  Defaults to \code{\link[=get_n_groups]{get_n_groups()}}.}
+
+\item{group_levels}{Character vector of valid group labels, or
+NULL to infer from the data.}
 }
 \value{
 A named list with components:
 \describe{
 \item{statistic}{The chi-squared test statistic.}
-\item{p.value}{The p-value from the chi-squared test.}
+\item{p.value}{The p-value from the chi-squared test
+with \eqn{K - 1} degrees of freedom.}
 }
 }
 \description{
-Computes the chi-squared goodness-of-fit statistic testing
-whether the group counts are uniformly distributed.
+Computes the Pearson chi-squared goodness-of-fit statistic
+(Pearson, 1900) testing whether group counts follow a uniform
+distribution:
+\deqn{\chi^2 = \sum_{k=1}^{K} \frac{(O_k - E_k)^2}{E_k}}
+}
+\details{
+Under the null hypothesis of uniform allocation,
+\eqn{\chi^2 \sim \chi^2_{K-1}}.  Higher values indicate
+greater departure from balance.  Unlike the normalised balance
+metric (see \code{\link[=calculate_balance]{calculate_balance()}}), the chi-squared statistic
+is unbounded above and depends on sample size.
 }
 \examples{
 \dontrun{
@@ -30,5 +43,12 @@ set_n_groups(5)
 calculate_chi_squared(df)
 }
 
+}
+\references{
+Pearson, K. (1900). On the criterion that a given system of
+deviations from the probable in the case of a correlated system
+of variables is such that it can be reasonably supposed to have
+arisen from random sampling. \emph{Philosophical Magazine}, 50(302),
+157--175.
 }
 \keyword{internal}

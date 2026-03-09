@@ -20,19 +20,52 @@
 #'
 #' @return A `bs_result` object with:
 #'   \describe{
-#'     \item{table}{Data frame of key statistics.}
+#'     \item{table}{Data frame with GLMM balance coefficient
+#'       (log-odds), odds ratio with 95\% Wald CI, random
+#'       intercept variance, and optionally Cox hazard ratio.}
 #'     \item{model}{List with GLMM and/or coxme model objects.}
 #'     \item{plot_data}{Data frame for plotting.}
 #'   }
 #'
 #' @details
-#' The GLMM models `cbind(n_survived, n_died) ~ balance + (1|cluster)`
-#' where the random intercept absorbs between-cluster variability.
-#' The odds ratio for balance tells you how survival odds change
-#' per unit increase in balance, after accounting for clustering.
+#' **Generalised Linear Mixed Model (GLMM).** Extends the binomial
+#' GLM (see [analyze_binomial()]) with a random intercept per
+#' cluster \eqn{j} (Bates et al., 2015):
+#' \deqn{\text{logit}(\pi_{tj}) = \beta_0 + \beta_1 B_{tj} + u_j, \quad
+#'   u_j \sim N(0, \sigma^2_u)}
+#' \deqn{(N_{tj} - D_{tj}) \mid \pi_{tj} \sim \text{Binomial}(N_{tj}, \pi_{tj})}
 #'
-#' @note Requires \pkg{lme4} for the GLMM and optionally
-#' \pkg{coxme} + \pkg{survival} for the Cox model.
+#' The random intercept \eqn{u_j} absorbs between-cluster
+#' variability in baseline survival.  The fixed effect
+#' \eqn{\hat{\beta}_1} estimates the within-cluster association
+#' between balance and survival, adjusted for clustering.
+#' Estimation uses adaptive Gauss-Hermite quadrature via the
+#' BOBYQA optimiser.
+#'
+#' **Mixed-Effects Cox Model.** When \pkg{coxme} is available,
+#' we also fit a frailty-type Cox proportional hazards model
+#' (Cox, 1972; Therneau et al., 2003):
+#' \deqn{h(t \mid B, u_j) = h_0(t) \exp(\beta B_{tj} + u_j)}
+#' where \eqn{h_0(t)} is an unspecified baseline hazard and
+#' \eqn{u_j \sim N(0, \theta)} is a cluster-specific frailty.
+#' The hazard ratio \eqn{\exp(\hat{\beta})} gives the
+#' multiplicative change in hazard per unit increase in balance.
+#'
+#' @note Requires \pkg{lme4} (Bates et al., 2015) for the GLMM
+#'   and optionally \pkg{coxme} (Therneau et al., 2003) +
+#'   \pkg{survival} for the Cox model.
+#'
+#' @references
+#' Bates, D., Maechler, M., Bolker, B., and Walker, S. (2015).
+#' Fitting linear mixed-effects models using lme4. *Journal of
+#' Statistical Software*, 67(1), 1--48.
+#'
+#' Cox, D.R. (1972). Regression models and life-tables. *Journal
+#' of the Royal Statistical Society: Series B*, 34(2), 187--220.
+#'
+#' Therneau, T.M., Grambsch, P.M., and Pankratz, V.S. (2003).
+#' Penalized survival models and frailty. *Journal of
+#' Computational and Graphical Statistics*, 12(1), 156--175.
 #'
 #' @examples
 #' \dontrun{
