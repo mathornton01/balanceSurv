@@ -15,55 +15,52 @@ bs_interpret(x, alpha = 0.05)
 \value{
 A \code{bs_interpretation} object (a list) with:
 \describe{
-\item{overall}{Character, overall evidence assessment
-("strong", "moderate", "weak", or "none").}
-\item{direction}{Character, direction of the effect
-("balance helps survival", "balance hurts survival",
-"mixed", or "indeterminate").}
+\item{overall}{Character, overall evidence assessment.}
+\item{direction}{Character, direction of effect.}
+\item{data_summary}{List of data descriptives (n_obs,
+n_clusters, n_timepoints, balance_range, balance_mean,
+balance_sd, balance_iqr, surv_range).}
 \item{n_approaches}{Integer, total approaches attempted.}
-\item{n_significant}{Integer, significant at \eqn{\alpha}.}
-\item{n_holm_significant}{Integer, significant after
-Holm-Bonferroni correction.}
-\item{adjusted_table}{Data frame extending the summary
-table with Holm-adjusted \eqn{p}-values and direction.}
-\item{effect_size}{List with risk difference, odds ratio,
-and magnitude classification from the binomial approach
-(if available).}
+\item{n_significant}{Integer, significant at alpha.}
+\item{n_holm_significant}{Integer, significant after Holm.}
+\item{adjusted_table}{Data frame with Holm-adjusted
+p-values and direction.}
+\item{effect_size}{List with detailed effect size
+information from the binomial and other approaches.}
 \item{findings}{Character vector of per-approach
 interpretation sentences.}
-\item{caveats}{Character vector of methodological caveats.}
-\item{conclusion}{Character, a single-paragraph plain-English
-summary of the overall evidence.}
+\item{caveats}{Character vector of caveats.}
+\item{conclusion}{Character, formal conclusion paragraph.}
 }
 Use \code{print()} to display a formatted report.
 }
 \description{
-Produces a structured interpretation of the output from
-\code{\link[=summarize_all_approaches]{summarize_all_approaches()}}.  Assesses overall evidence
-strength, effect direction, consistency across methods,
-and applies a Holm-Bonferroni correction for multiple
-testing.
+Produces a structured statistical interpretation of the output
+from \code{\link[=summarize_all_approaches]{summarize_all_approaches()}}.  Reports data descriptives,
+the observed range of balance, properly contextualised odds
+ratios (per observed IQR of balance), effect sizes, Holm-
+Bonferroni adjusted p-values, and a formal conclusion paragraph.
 }
 \details{
 The function evaluates the balance-survival evidence on
-four dimensions:
+five dimensions:
 
 \enumerate{
+\item \strong{Data scope.} Number of observations, clusters,
+time periods, and the observed range and interquartile
+range (IQR) of the balance metric.
 \item \strong{Significance.} How many approaches yield
-\eqn{p < 0.05}?  How many survive Holm-Bonferroni
+\eqn{p < \alpha}?  How many survive Holm-Bonferroni
 correction (Holm, 1979)?
 \item \strong{Direction.} Do all significant approaches agree
 on whether higher balance helps or hurts survival?
-For chi-squared correlation, a negative Pearson \eqn{r}
-means imbalance hurts (equivalently, balance helps).
-For the other approaches, a positive balance coefficient
-means balance helps survival.
-\item \strong{Effect size.} For the binomial approach, the risk
-difference and odds ratio are classified using standard
-epidemiological thresholds.
+\item \strong{Effect size.} The binomial GLM odds ratio is
+reported both per unit change in balance and rescaled to
+the observed IQR (a more realistic change).  The
+median-split risk difference and survival probabilities
+for high- versus low-balance groups are reported.
 \item \strong{Consistency.} Agreement across approaches that
-make different assumptions (independence vs temporal
-dependence vs clustering) strengthens the evidence.
+make different assumptions strengthens the evidence.
 }
 
 The overall conclusion is one of: \code{"strong"},
